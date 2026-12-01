@@ -136,34 +136,54 @@ The following integrity constraint tests were executed in MySQL Workbench.
 
 All four tested integrity constraints behaved as expected. Temporary test records were cleaned up successfully.
 
-## 9. Transaction Isolation Test
+## 9. Transaction Visibility and Commit/Rollback Tests
 
 ### 9.1 Test Setup
 
 - Opened two independent MySQL connections.
-- Session A: Connection ID 21.
-- Session B: Connection ID 23.
-- Both sessions reported autocommit = 1.
+- Session A: Connection ID 9.
+- Session B: Connection ID 56.
+- Database: BASMAH.
+- Storage Engine: InnoDB.
+- Both sessions accessed the same database.
+
+### 9.2 COMMIT Visibility Test
+
 - Started a transaction in Session A.
+- Inserted a test user:
+  - UserID: 1000035
+  - FullName: Isolation Test 2
+  - Email: isolation_test2@basmah.com
+- Queried the record from Session B before COMMIT.
+- The record was not visible (0 rows returned).
+- Executed COMMIT in Session A.
+- Queried the record again from Session B.
+- The record became visible (1 row returned).
+
+**Result: PASSED.**
+
+### 9.3 ROLLBACK Visibility Test
+
+- Started a new transaction in Session A.
 - Inserted a temporary test user:
-  - UserID: 1000031
-  - FullName: Isolation Test
-  - Email: isolation_test@basmah.com
+  - FullName: Rollback Test
+  - Email: rollback_test_2026@basmah.com
+- Queried the record from Session B before ROLLBACK.
+- The record was not visible (0 rows returned).
+- Executed ROLLBACK in Session A.
+- Queried the record again from Session B.
+- The record remained absent (0 rows returned).
 
-### 9.2 Expected Result
-
-The uncommitted record should not be visible to Session B before Session A executes COMMIT.
-
-### 9.3 Actual Result
-
-- The record was visible in Session A.
-- The same record was also visible in Session B.
-- MySQL returned 1 row in Session B instead of the expected 0 rows.
+**Result: PASSED.**
 
 ### 9.4 Conclusion
 
-The isolation test did not produce the expected result.
+The tests demonstrated that uncommitted changes were not visible to the second database session.
 
-The reason for this behavior has not yet been determined. Further investigation is required before confirming transaction isolation behavior.
+After COMMIT, the inserted record became visible to Session B.
 
-**Result: INCONCLUSIVE – Pending Further Investigation.**
+After ROLLBACK, the temporary record remained absent.
+
+The observed results were consistent with the expected transaction visibility behavior.
+
+**Overall Result: PASSED.**
