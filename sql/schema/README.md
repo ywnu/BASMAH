@@ -108,6 +108,7 @@ Other members' local tests are **not** equivalent to a completed integrated run 
 | `GET /claims/9999` | `404`, `Claim 9999 not found` | PASS (reported) |
 | `GET /claims?status=Banana` | `422`, allowed claim statuses listed | PASS (reported) |
 | `GET /meta/allowed-values` | Returned all five configured allowed-value lists; exact values match the five `CHECK` domains in `01_create_tables.sql` | PASS (response reviewed) |
+| `GET /activity-logs` | Empty list (`items=[]`, `total=0`) and valid pagination shape, consistent with prior rollback cleanup | PASS (reported) |
 
 **Scope limit:** The tests confirm basic database connectivity, listed claim read paths, associated read joins, and two negative HTTP cases. They do **not** cover all read endpoints, authentication, write operations, frontend integration or merge readiness. Never commit `.env` or database credentials.
 
