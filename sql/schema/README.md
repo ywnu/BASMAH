@@ -2,7 +2,7 @@
 
 **Owner:** Jumanah Alotaibi  
 **Branch:** `feature/schema-integration`  
-**Status:** Added CHECK rules and optional nullable PasswordHash in schema branch, matched to Aseel's seed/backend configuration; awaiting final team review, local migration test, and integrated regression tests.
+**Status:** Schema, CHECK enforcement and migration locally validated; Aseel's read-only FastAPI endpoints connected to `BASMAH_TEST` and passed user-confirmed smoke tests on 2 Dec 2026. Final team review, write API/frontend end-to-end tests, and merge remain.
 
 ## Delivered schema
 
@@ -58,9 +58,9 @@ If real email/password login is added later:
 - [x] View, trigger and index implementation and local tests documented by Bayader on her branch.
 - [x] Referential integrity and transaction tests documented by Hanan on her branch.
 - [ ] Final team review of five domain CHECK values and Hanan's FK deletion/update policy (Aseel confirmed compatibility).
-- [x] Nullable PasswordHash defined in new schema and run-once migration documented; [ ] test migration on BASMAH_TEST; [ ] decide whether to implement real login.
+- [x] Nullable PasswordHash defined in new schema, and run-once migration tested on `BASMAH_TEST` (including enforcement and unchanged seed counts); [ ] decide whether to implement real login.
 - [ ] One reproducible clean-database integration run with **all** approved files.
-- [ ] Backend API ↔ MySQL and frontend ↔ API end-to-end checks.
+- [x] Read-only Backend API ↔ `BASMAH_TEST` basic smoke tests (user-confirmed, 2 Dec 2026); [ ] remaining API tests, write endpoints and frontend ↔ API end-to-end checks.
 - [ ] Final PR review and integration into `main`.
 
 Other members' local tests are **not** equivalent to a completed integrated run on Jumanah's branch.
@@ -87,13 +87,28 @@ Other members' local tests are **not** equivalent to a completed integrated run 
 
 **Post-test cleanup verification (user-confirmed):** After the transaction and FK tests, Jumanah rechecked the `BASMAH_TEST` row counts: Users=6, Projects=3, Sources=8, Claims=12, Evidence=16, Reviews=12, Versions=5, ActivityLogs=0. All disposable test record checks returned 0 (`Claims` IDs 9001/9301, `Users` IDs 9401/9403, `Projects` ID 9402). PASS (reported). No change was made to the production-like `BASMAH` database during this test flow.
 
-**Schema migration smoke test (user-confirmed, 28 Nov 2026):** Jumanah ran `sql/schema/02_migrate_existing_schema.sql` with `USE BASMAH_TEST;` on the existing test DB, confirmed the `PasswordHash` column is `varchar(255)` and nullable, and confirmed all five named `CHECK` constraints appeared. PASS (reported). **Not yet verified:** rejection of invalid values and post-migration seed row counts. This was not run on the original BASMAH database.
+**Schema migration smoke test (user-confirmed, 28 Nov 2026):** Jumanah ran `sql/schema/02_migrate_existing_schema.sql` with `USE BASMAH_TEST;` on the existing test DB, confirmed the `PasswordHash` column is `varchar(255)` and nullable, and confirmed all five named `CHECK` constraints appeared. PASS (reported). Subsequent negative constraint tests and post-migration seed counts also passed as documented below. This was not run on the original BASMAH database.
 
-**CHECK enforcement negative tests (user-confirmed, 28 Nov 2026):** In `BASMAH_TEST`, an invalid insert to `Users.Role` and invalid updates to `Sources.SourceType`, `Claims.Status`, `Evidence.EvidenceType`, and `Reviews.Decision` all returned MySQL Error 3819. The rejected UserID 9501 count was 0; after the four invalid UPDATE attempts, `ROLLBACK` completed successfully. PASS (reported). Final post-test seed counts have not yet been rechecked.
+**CHECK enforcement negative tests (user-confirmed, 28 Nov 2026):** In `BASMAH_TEST`, an invalid insert to `Users.Role` and invalid updates to `Sources.SourceType`, `Claims.Status`, `Evidence.EvidenceType`, and `Reviews.Decision` all returned MySQL Error 3819. The rejected UserID 9501 count was 0; after the four invalid UPDATE attempts, `ROLLBACK` completed successfully. PASS (reported). Post-test seed counts were subsequently rechecked and matched the original totals.
 
 **Post-migration data integrity check (user-confirmed, 28 Nov 2026):** After adding the nullable `PasswordHash` column and all five `CHECK` constraints, Jumanah checked the existing `BASMAH_TEST` data: Users=6, Projects=3, Sources=8, Claims=12, Evidence=16, Reviews=12, Versions=5, ActivityLogs=0, UsersWithoutPasswordHash=6. These match the pre-migration seed totals, and the six existing demo users appropriately have `NULL` hashes (no login enabled). PASS (reported). This was a local manual test, not CI.
 
-**Still needed before marking integration complete:** full run of all 19 Aseel query statements against final approved files; test the new CHECK constraints and optional PasswordHash migration; final authentication implementation decision; documented test evidence (screenshots/logs); actual FastAPI↔MySQL and frontend↔API checks; reviewed PR integration into `main`. The view/trigger/index tests used equivalent SQL on `BASMAH_TEST`, not a replay of an already-merged team repository.
+**Still needed before marking integration complete:** full run of all 19 Aseel query statements against final approved/merged files; final authentication implementation decision; documented test evidence (screenshots/logs); remaining FastAPI↔MySQL checks, write API and frontend↔API end-to-end tests; reviewed PR integration into `main`. The view/trigger/index tests used equivalent SQL on `BASMAH_TEST`, not a replay of an already-merged team repository.
+
+
+## FastAPI ↔ MySQL read integration smoke test (2 Dec 2026)
+
+**Environment and evidence:** On Jumanah's Windows development machine, Aseel's `feature/backend-api` branch was cloned into a separate local checkout. FastAPI/Uvicorn was launched against the existing isolated `BASMAH_TEST` MySQL database through a local `.env` file (not committed). Jumanah reported the HTTP responses shown below. These are **user-confirmed manual results**, not CI and not a fully merged end-to-end release.
+
+| Request | Observed outcome | Result |
+| --- | --- | --- |
+| `GET /health/db` | `database=connected`, `users=6`, `projects=3`, `claims=12` | PASS (reported) |
+| `GET /claims` | `total=12`; project names and user names returned correctly (including `claim_id=1`, `status=Disputed`) | PASS (response reviewed) |
+| `GET /claims/1` | `claim_id=1` with **2 evidence**, **2 reviews**, **2 versions** and expected associated names | PASS (response reviewed) |
+| `GET /claims/9999` | `404`, `Claim 9999 not found` | PASS (reported) |
+| `GET /claims?status=Banana` | `422`, allowed claim statuses listed | PASS (reported) |
+
+**Scope limit:** The tests confirm basic database connectivity, listed claim read paths, associated read joins, and two negative HTTP cases. They do **not** cover all read endpoints, authentication, write operations, frontend integration or merge readiness. Never commit `.env` or database credentials.
 
 ## Reproducible setup
 
