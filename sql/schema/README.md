@@ -110,6 +110,8 @@ Other members' local tests are **not** equivalent to a completed integrated run 
 | `GET /meta/allowed-values` | Returned all five configured allowed-value lists; exact values match the five `CHECK` domains in `01_create_tables.sql` | PASS (response reviewed) |
 | `GET /activity-logs` | Empty list (`items=[]`, `total=0`) and valid pagination shape, consistent with prior rollback cleanup | PASS (reported) |
 
+**Local automated test run (user-confirmed, 2 Dec 2026):** From `BASMAH_backend_test/backend`, Jumanah executed `.\.venv\Scripts\python.exe -m pytest -v` with `.env` pointing to `BASMAH_TEST`. The suite completed **15 passed, 1 warning in 0.86s**. The sole warning was `StarletteDeprecationWarning` from `fastapi/testclient.py` about `httpx` / `starlette.testclient` deprecation; it did not fail any tests. This is a local run reported by Jumanah, not a CI run or proof of frontend/write-path integration.
+
 **Scope limit:** The tests confirm basic database connectivity, listed claim read paths, associated read joins, and two negative HTTP cases. They do **not** cover all read endpoints, authentication, write operations, frontend integration or merge readiness. Never commit `.env` or database credentials.
 
 ## Reproducible setup
