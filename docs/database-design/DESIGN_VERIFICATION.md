@@ -20,3 +20,7 @@ The original exports are preserved for traceability. The current Mermaid diagram
 - Decide whether optional authentication is required (not implemented).
 - Regenerate original ERDPlus PNG exports if the instructor requires identical physical-model exports; current Mermaid diagram is provided as the updated alternative.
 - Independently run the team's clean integration tests; this was static verification, not MySQL execution.
+
+## Diagram follow-up — 10 Dec 2026
+
+Jumanah reported agreement with the design documentation and provisional acceptance of all ten RESTRICT/CASCADE rules, pending final team approval. She requested the old diagram exports be updated. The editable conceptual and relational ERDPlus JSON sources now include PasswordHash; the physical source has explicit nullability and normalized label whitespace. Static comparison passed for all 37 column names, types, PK/UK flags and nullability, all ten FK targets and all ten conceptual relationship cardinalities. Two independently rendered SVG figures have been added and the report references them. Original PNGs are retained only as historical baseline images. No native ERDPlus import or export was executed; verify in ERDPlus if native PNG output is required. No SQL or other branch changed.

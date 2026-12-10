@@ -27,7 +27,8 @@
               "type": "VARCHAR(n)",
               "isPrimaryKey": false,
               "size": "150",
-              "isUnique": true
+              "isUnique": true,
+              "isOptional": false
             },
             {
               "id": "cf248b9f-c564-45ee-ac89-ef3f0d1dfb7f",
@@ -35,7 +36,8 @@
               "type": "VARCHAR(n)",
               "isPrimaryKey": false,
               "size": "30",
-              "isUnique": false
+              "isUnique": false,
+              "isOptional": false
             },
             {
               "id": "f52c20cc-57ac-49c2-8c63-a9d353d3fb2f",
@@ -44,7 +46,17 @@
               "position": 0,
               "size": "100",
               "isUnique": false,
-              "isPrimaryKey": false
+              "isPrimaryKey": false,
+              "isOptional": false
+            },
+            {
+              "id": "486022d4-62fd-42b7-a1eb-b9a9c6c4f005",
+              "name": "PasswordHash",
+              "type": "VARCHAR(n)",
+              "size": "255",
+              "isPrimaryKey": false,
+              "isUnique": false,
+              "isOptional": true
             }
           ],
           "numberOfGroups": 0,
@@ -52,7 +64,7 @@
         },
         "measured": {
           "width": 240,
-          "height": 126
+          "height": 151
         },
         "selected": false,
         "dragging": false
@@ -102,7 +114,7 @@
                 "columns": [
                   {
                     "id": "fk_b66600de-a407-40ba-8845-4349f6ed4606",
-                    "name": "\tOwnerID",
+                    "name": "OwnerID",
                     "type": "INT"
                   }
                 ]
@@ -197,14 +209,16 @@
               "name": "ClaimText",
               "type": "Custom",
               "isPrimaryKey": false,
-              "size": "TEXT"
+              "size": "TEXT",
+              "isOptional": false
             },
             {
               "id": "d78ced21-ab34-4c3b-bcbc-1a7092e55d7a",
               "name": "Status",
               "type": "VARCHAR(n)",
               "isPrimaryKey": false,
-              "size": "\t30"
+              "size": "30",
+              "isOptional": false
             },
             {
               "id": "fk_09cbb72c-7eea-419e-a540-a77f738df8fd",
@@ -221,7 +235,8 @@
                     "type": "INT"
                   }
                 ]
-              }
+              },
+              "isOptional": false
             },
             {
               "id": "fk_b0b4dbde-6e76-4616-8c93-7b4b24917af8",
@@ -238,7 +253,8 @@
                     "type": "INT"
                   }
                 ]
-              }
+              },
+              "isOptional": false
             }
           ],
           "numberOfGroups": 0,
@@ -274,14 +290,16 @@
               "name": "EvidenceText",
               "type": "Custom",
               "isPrimaryKey": false,
-              "size": "TEXT"
+              "size": "TEXT",
+              "isOptional": false
             },
             {
               "id": "3634d14a-d67d-4160-8d9a-073f25d5deb4",
               "name": "EvidenceType",
               "type": "VARCHAR(n)",
               "isPrimaryKey": false,
-              "size": "30"
+              "size": "30",
+              "isOptional": false
             },
             {
               "id": "fk_c546c6fc-0e7b-4f52-82b6-50d71ec61de1",
@@ -298,7 +316,8 @@
                     "type": "INT"
                   }
                 ]
-              }
+              },
+              "isOptional": false
             },
             {
               "id": "fk_ca7734aa-2c2d-4de1-bc73-455159e0e105",
@@ -315,7 +334,8 @@
                     "type": "INT"
                   }
                 ]
-              }
+              },
+              "isOptional": false
             }
           ],
           "numberOfGroups": 0,
@@ -351,14 +371,16 @@
               "name": "Decision",
               "type": "VARCHAR(n)",
               "isPrimaryKey": false,
-              "size": "30"
+              "size": "30",
+              "isOptional": false
             },
             {
               "id": "f7e31336-af8a-4dee-840c-1dd94009c9e9",
               "name": "ReviewDate",
               "type": "Custom",
               "isPrimaryKey": false,
-              "size": "DATETIME"
+              "size": "DATETIME",
+              "isOptional": false
             },
             {
               "id": "fk_f24a3c48-be7a-4dae-8f0b-7fdcbd0e6ae3",
@@ -375,7 +397,8 @@
                     "type": "INT"
                   }
                 ]
-              }
+              },
+              "isOptional": false
             },
             {
               "id": "fk_538b8639-a639-4f4e-9339-eb273811bbd8",
@@ -392,7 +415,8 @@
                     "type": "INT"
                   }
                 ]
-              }
+              },
+              "isOptional": false
             }
           ],
           "numberOfGroups": 0,
@@ -509,14 +533,16 @@
               "name": "Action",
               "type": "VARCHAR(n)",
               "isPrimaryKey": false,
-              "size": "100"
+              "size": "100",
+              "isOptional": false
             },
             {
               "id": "364a96ae-cc5a-410b-8475-28480994feb2",
               "name": "ActionDate",
               "type": "Custom",
               "isPrimaryKey": false,
-              "size": "DATETIME"
+              "size": "DATETIME",
+              "isOptional": false
             },
             {
               "id": "fk_f12094b2-e64e-42e6-8b8a-b483325983af",
@@ -533,7 +559,8 @@
                     "type": "INT"
                   }
                 ]
-              }
+              },
+              "isOptional": false
             }
           ],
           "numberOfGroups": 0,

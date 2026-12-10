@@ -95,7 +95,7 @@ The current ER diagram shows eight entities, their attributes and keys, and ten 
 
 ### ER Diagram
 
-![BASMAH ER Diagram](BASMAH-ER-Diagram.png)
+![BASMAH updated ER Diagram](BASMAH-ER-Diagram-current.svg)
 
 Editable source: [BASMAH-ER-Diagram.erdplus](BASMAH-ER-Diagram.erdplus)
 
@@ -168,13 +168,13 @@ erDiagram
     Users ||--o{ ActivityLogs : generates
 ```
 
-### Original relational schema export (36-column baseline)
+### Updated relational schema figure (37 columns)
 
-![BASMAH Relational Schema](BASMAH-Relational%20Schema.png)
+![BASMAH updated Relational Schema](BASMAH-Relational-Schema-current.svg)
 
 Editable source: [BASMAH-Relational Schema.erdplus](BASMAH-Relational%20Schema.erdplus)
 
-**Note:** The original ERDPlus and PNG exports predate optional PasswordHash and the five CHECK constraints; the current diagram above and data dictionary are authoritative for the referenced DDL. The conceptual relationships have not changed. Team review is pending.
+**Note:** The updated ERDPlus sources and SVG figures include PasswordHash. The original PNGs remain historical baseline images. The five CHECK domains are recorded in the data dictionary. Jumanah confirmed design alignment and provisionally accepted the FK policy on 10 Dec 2026 (reported team feedback); final team approval remains pending. Native ERDPlus rendering has not been tested.
 
 ## 8. Conclusion
 

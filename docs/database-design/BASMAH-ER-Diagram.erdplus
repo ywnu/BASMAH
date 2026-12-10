@@ -109,6 +109,27 @@
         "dragging": false
       },
       {
+        "id": "e2cb14ca-1ab6-4c03-98bc-4d822aa80571",
+        "parentId": "3465677c-e40c-48d7-ab13-182d65aacedc",
+        "type": "Attribute",
+        "position": {
+          "x": -118,
+          "y": -112
+        },
+        "data": {
+          "label": "PasswordHash",
+          "types": [],
+          "isSelected": false,
+          "isConnectable": false
+        },
+        "measured": {
+          "width": 100,
+          "height": 50
+        },
+        "selected": false,
+        "dragging": false
+      },
+      {
         "id": "30cbea10-0598-4740-8167-17eeb3e56d7e",
         "type": "Entity",
         "position": {
@@ -1389,6 +1410,12 @@
           "minCardinality": "Mandatory",
           "maxCardinality": "One"
         }
+      },
+      {
+        "id": "d18d04c7-c762-47d8-b26d-1096ee246a92",
+        "type": "Attribute",
+        "source": "3465677c-e40c-48d7-ab13-182d65aacedc",
+        "target": "e2cb14ca-1ab6-4c03-98bc-4d822aa80571"
       }
     ],
     "viewport": {
