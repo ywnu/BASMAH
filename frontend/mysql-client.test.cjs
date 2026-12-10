@@ -1,5 +1,10 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {create,payload,snake}=require('./site/web/mysql-client.js');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const mod={exports:{}};
+const source=fs.readFileSync(path.join(__dirname,'site/web/mysql-client.js'),'utf8');
+// Execute the browser file in a CommonJS wrapper, independent of the site package's ESM type.
+vm.runInThisContext('(function(module){'+source+'\n})')(mod);
+const {create,payload,snake}=mod.exports;
 test('snake case and URL',()=>{assert.equal(snake('ProjectID'),'project_id');assert.equal(snake('URL'),'url');assert.equal(snake('CreatedBy'),'created_by');});
 test('six write routes',()=>{const a=4;for(const [t,d,id,path,method,body] of [['Projects',{ProjectName:'X',Description:null},null,'/projects','POST',{project_name:'X',description:null,owner_id:a}],['Sources',{Title:'S',URL:null,SourceType:'Book'},null,'/sources','POST',{title:'S',url:null,source_type:'Book'}],['Claims',{ProjectID:1,ClaimText:'C',Status:'Pending'},null,'/claims','POST',{project_id:1,claim_text:'C',status:'Pending',created_by:a}],['Claims',{ProjectID:2,ClaimText:'E',Status:'Pending'},8,'/claims/8','PUT',{claim_text:'E',status:'Pending',changed_by:a}],['Evidence',{ClaimID:1,SourceID:2,EvidenceText:'E',EvidenceType:'Study'},null,'/evidence','POST',{claim_id:1,source_id:2,evidence_text:'E',evidence_type:'Study'}],['Reviews',{ClaimID:1,Decision:'Approve'},null,'/reviews','POST',{claim_id:1,decision:'Approve',reviewer_id:a}]])assert.deepEqual(payload(t,d,a,id),{path,method,body});});
 test('unsupported edits blocked',()=>{assert.throws(()=>payload('Projects',{},1,2));assert.throws(()=>payload('Versions',{},1));assert.throws(()=>payload('Claims',{},0));});

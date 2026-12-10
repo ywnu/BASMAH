@@ -53,7 +53,7 @@ if(intro)intro.textContent=tr('السجلات تُقرأ وتُحفظ في MySQL
 const refresh=el('button',tr('إعادة الاتصال','Reconnect'),'row-action');refresh.type='button';banner.after(refresh);
 refresh.onclick=()=>initialize();
 const login=document.querySelector('header nav a[href*="login"]');if(login){login.textContent=tr('وضع العرض المحلي','Local demo');login.href='#workspace';}
-const locale=document.querySelector('[data-locale]');if(locale){const u=new URL(locale.href);u.searchParams.set('mode','mysql');locale.href=u;}
+for(const link of document.querySelectorAll('a[href]')){const u=new URL(link.href,location.href);if(u.origin===location.origin&&/\/index(?:-en)?\.html$/.test(u.pathname)){u.searchParams.set('mode','mysql');link.href=u;}}
 const label = key => en ? key.replace('ActivityLogs','Activity logs') : tableLabels[key];
 const fieldName = f => tr(...names[f]);
 function userLabel(id){return db.Users.find(u=>u.UserID===Number(id))?.FullName||String(id??'');}
@@ -119,7 +119,7 @@ let formTable, context={};
 function openForm(row=null,table=current,scope={}){
   if(!ready||!actor)return;
   if(row&&table!=='Claims')return;
-  if(table==='Reviews'&&db.Users.find(u=>u.UserID===actor)?.Role!=='Reviewer'){$('feedback').textContent=tr('اختاري مستخدمًا بدور Reviewer.','Select a Reviewer actor.');return;}
+  if(table==='Reviews'&&db.Users.find(u=>u.UserID===actor)?.Role!=='Reviewer'){const message=tr('اختاري مستخدمًا بدور Reviewer من مساحة العمل.','Select a Reviewer actor in the workspace.');$('feedback').textContent=message;if(!manager.hidden){const notice=el('p',message,'empty-panel');notice.setAttribute('role','status');manager.prepend(notice);}return;}
   formTable=table;context=scope;
   editing=row;$('fields').replaceChildren();$('form-error').textContent='';
   $('form-heading').textContent=(row?tr('تعديل','Edit'):tr('إضافة','Add'))+' · '+label(table);
@@ -187,7 +187,7 @@ document.querySelector('#editor .close').onclick=()=>$('editor').close();
 
 
 function resumeProjectForm(){
-  if(location.hash!=='#new-project')return;
+  if(!ready||location.hash!=='#new-project')return;
   selectTab('Projects');openForm();
   history.replaceState(null,'','#workspace');
 }

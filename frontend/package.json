@@ -3,6 +3,6 @@
   "scripts": {
     "dev": "npm --prefix site run dev --",
     "build": "npm --prefix site run build",
-    "test": "node api-client.test.cjs"
+    "test": "node --test api-client.test.cjs mysql-client.test.cjs"
   }
 }
