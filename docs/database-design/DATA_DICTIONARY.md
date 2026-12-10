@@ -2,26 +2,27 @@
 
 **Project:** Evidence & Source Tracking System  
 **Owner:** Diyam — Database Design  
-**Status:** Matched to Jumanah's initial MySQL schema. Jumanah reports successful MySQL creation and PK/FK/UNIQUE/NOT NULL tests; final deletion/update policies and trigger behavior remain under review.
+**Status:** Updated to the current schema-integration DDL; team approval of policy and domain values remains pending.
 
-This dictionary describes the column definitions in Jumanah's initial MySQL `CREATE TABLE` scripts. It documents 8 tables, 36 columns, 8 primary keys, and 10 foreign-key columns.
+This dictionary documents 8 tables, 37 columns, 8 primary keys, 10 foreign keys and five domain CHECK constraints. Schema reference: [Jumanah’s DDL at 0a14d73](https://github.com/ywnu/BASMAH/blob/0a14d7384136fec1cad5248839c84f1d14fedca9/sql/schema/01_create_tables.sql), reviewed 10 Dec 2026. Current implementation, not final team approval.
 
 ## Users
 
 System users.
 
-| Column | MySQL data type | Proposed constraints | Meaning |
+| Column | MySQL data type | Implemented constraints | Meaning |
 |---|---|---|---|
 | UserID | INT | PK, AUTO_INCREMENT | Unique user identifier |
 | FullName | VARCHAR(100) | NOT NULL | User full name |
 | Email | VARCHAR(150) | NOT NULL, UNIQUE | User email |
-| Role | VARCHAR(30) | NOT NULL | User role |
+| PasswordHash | VARCHAR(255) | NULL | Optional password hash; not exposed by the read API |
+| Role | VARCHAR(30) | NOT NULL, CHECK | User role |
 
 ## Projects
 
 Projects owned by users.
 
-| Column | MySQL data type | Proposed constraints | Meaning |
+| Column | MySQL data type | Implemented constraints | Meaning |
 |---|---|---|---|
 | ProjectID | INT | PK, AUTO_INCREMENT | Unique project identifier |
 | ProjectName | VARCHAR(150) | NOT NULL | Project title |
@@ -32,54 +33,54 @@ Projects owned by users.
 
 Reference sources.
 
-| Column | MySQL data type | Proposed constraints | Meaning |
+| Column | MySQL data type | Implemented constraints | Meaning |
 |---|---|---|---|
 | SourceID | INT | PK, AUTO_INCREMENT | Unique source identifier |
 | Title | VARCHAR(200) | NOT NULL | Source title |
 | URL | VARCHAR(500) | NULL | Optional source URL |
-| SourceType | VARCHAR(50) | NOT NULL | Source category |
+| SourceType | VARCHAR(50) | NOT NULL, CHECK | Source category |
 
 ## Claims
 
 Statements tracked within projects.
 
-| Column | MySQL data type | Proposed constraints | Meaning |
+| Column | MySQL data type | Implemented constraints | Meaning |
 |---|---|---|---|
 | ClaimID | INT | PK, AUTO_INCREMENT | Unique claim identifier |
 | ProjectID | INT | FK → Projects.ProjectID, NOT NULL | Parent project |
 | CreatedBy | INT | FK → Users.UserID, NOT NULL | Claim author |
 | ClaimText | TEXT | NOT NULL | Claim statement |
-| Status | VARCHAR(30) | NOT NULL | Claim workflow status |
+| Status | VARCHAR(30) | NOT NULL, CHECK | Claim workflow status |
 
 ## Evidence
 
 Evidence linked to claims and sources.
 
-| Column | MySQL data type | Proposed constraints | Meaning |
+| Column | MySQL data type | Implemented constraints | Meaning |
 |---|---|---|---|
 | EvidenceID | INT | PK, AUTO_INCREMENT | Unique evidence identifier |
 | ClaimID | INT | FK → Claims.ClaimID, NOT NULL | Supported claim |
 | SourceID | INT | FK → Sources.SourceID, NOT NULL | Evidence source |
 | EvidenceText | TEXT | NOT NULL | Supporting excerpt or description |
-| EvidenceType | VARCHAR(30) | NOT NULL | Evidence category |
+| EvidenceType | VARCHAR(30) | NOT NULL, CHECK | Evidence category |
 
 ## Reviews
 
 Claim review decisions.
 
-| Column | MySQL data type | Proposed constraints | Meaning |
+| Column | MySQL data type | Implemented constraints | Meaning |
 |---|---|---|---|
 | ReviewID | INT | PK, AUTO_INCREMENT | Unique review identifier |
 | ClaimID | INT | FK → Claims.ClaimID, NOT NULL | Reviewed claim |
 | ReviewerID | INT | FK → Users.UserID, NOT NULL | Reviewer |
-| Decision | VARCHAR(30) | NOT NULL | Review decision |
+| Decision | VARCHAR(30) | NOT NULL, CHECK | Review decision |
 | ReviewDate | DATETIME | NOT NULL | Review timestamp |
 
 ## Versions
 
 Claim edit history.
 
-| Column | MySQL data type | Proposed constraints | Meaning |
+| Column | MySQL data type | Implemented constraints | Meaning |
 |---|---|---|---|
 | VersionID | INT | PK, AUTO_INCREMENT | Unique version identifier |
 | ClaimID | INT | FK → Claims.ClaimID, NOT NULL | Edited claim |
@@ -91,21 +92,23 @@ Claim edit history.
 
 User action audit trail.
 
-| Column | MySQL data type | Proposed constraints | Meaning |
+| Column | MySQL data type | Implemented constraints | Meaning |
 |---|---|---|---|
 | LogID | INT | PK, AUTO_INCREMENT | Unique log identifier |
 | UserID | INT | FK → Users.UserID, NOT NULL | Actor |
 | Action | VARCHAR(100) | NOT NULL | Action description |
 | ActionDate | DATETIME | NOT NULL | Action timestamp |
 
-## Design decisions to confirm
+## Implemented domain constraints
 
-- Initial table/column names, types, and nullability have been compared with Jumanah's Week 12 schema. Recheck after any final SQL revisions.
-- Define allowed values and defaults for `Claims.Status`, `Reviews.Decision`, `Evidence.EvidenceType`, `Sources.SourceType`, and `Users.Role`.
-- Confirm delete/update rules with Hanan. Do **not** cascade-delete evidence, reviews, or versions by default; protect audit history.
-- Review whether `ActivityLogs.UserID` should be nullable for system-generated actions and how user deletion affects audit logs.
-- Confirm that a `Source` can support many `Claims` via `Evidence`, and that duplicate evidence links are handled appropriately.
-- Agree on timestamp defaults, character set/collation, and optional URL validation.
-- Current ERD and relational schema reflect the initial SQL structure; confirm participation and any changes after final team approval.
+| Column | Constraint | Values |
+|---|---|---|
+| Users.Role | ck_users_role | Admin, Researcher, Reviewer |
+| Sources.SourceType | ck_sources_source_type | Article, Report, Website, Book, Dataset |
+| Claims.Status | ck_claims_status | Pending, Verified, Disputed, Rejected |
+| Evidence.EvidenceType | ck_evidence_evidence_type | Study, Expert Statement, Reference Data, Social Media Post |
+| Reviews.Decision | ck_reviews_decision | Approve, Reject, NeedsMoreEvidence |
 
-**Scope:** Design documentation. MySQL execution and constraint testing were reported by Jumanah; this document does not independently reproduce those tests.
+All ten FKs currently use ON DELETE RESTRICT and ON UPDATE CASCADE. ActivityLogs.UserID is NOT NULL; the claim-insert trigger uses Claims.CreatedBy. No login is implemented; PasswordHash is optional and must never contain plaintext or be returned through the API. The team still needs to approve the five domains and FK rules, and decide whether authentication is in scope. No timestamp defaults are declared in this DDL.
+
+**Validation:** Static comparison with the referenced DDL. Local migration and CHECK tests are reported in Jumanah's schema README; they were not rerun in this review.

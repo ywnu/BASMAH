@@ -1,27 +1,19 @@
 # Diyam — Database Design
 
-**Project:** BASMAH (MySQL database course project)
+**Project:** BASMAH | **Branch:** feature/database-design
 
-**Assigned branch:** `feature/database-design`
+Design documentation updated to the current schema-integration DDL on 10 Dec 2026. Eight entities/tables, 37 columns, eight primary keys, ten foreign keys and five domain CHECK constraints. Final team approval remains pending.
 
-## Tasks
-1. Define the BASMAH entities and attributes: Users, Projects, Sources, Claims, Evidence, Reviews, Versions; propose ActivityLogs if needed.
-2. Draw the EER diagram with primary keys, foreign keys, relationship cardinalities and optional/mandatory participation.
-3. Explain the relationships and normalize the design; coordinate final column names and data types with Jumanah.
-4. Export the EER diagram and data dictionary for the report.
+| Deliverable | File |
+|---|---|
+| Current relational diagram | [CURRENT_SCHEMA.md](CURRENT_SCHEMA.md) |
+| Original conceptual ERD | [PNG](BASMAH-ER-Diagram.png), [editable ERDPlus](BASMAH-ER-Diagram.erdplus) |
+| Original relational export (baseline) | [PNG](BASMAH-Relational%20Schema.png), [editable ERDPlus](BASMAH-Relational%20Schema.erdplus) |
+| Data dictionary | [DATA_DICTIONARY.md](DATA_DICTIONARY.md) |
+| Relationships and participation | [RELATIONSHIPS.md](RELATIONSHIPS.md) |
+| Normalization and functional dependencies | [NORMALIZATION.md](NORMALIZATION.md) |
+| Architecture | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| Report section | [DATABASE_DESIGN_REPORT.md](DATABASE_DESIGN_REPORT.md) |
+| Verification and pending decisions | [DESIGN_VERIFICATION.md](DESIGN_VERIFICATION.md) |
 
-## Weekly checkpoints
-- **Week 12:** Confirm required design/schema dependencies and prepare your initial deliverable.
-- **Week 13:** Implement and test your assigned work; collect evidence.
-- **Week 14:** Fix integration issues, finalize documentation and screenshots, submit your pull request for review.
-
-## Deliverables
-EER diagram, entity/relationship description, data dictionary, and design section for the report.
-
-## Completion checklist
-- [ ] Matches the approved schema and MySQL syntax
-- [ ] SQL or diagrams committed to this branch
-- [ ] Tests executed and results documented
-- [ ] Pull request opened for integration review
-
-**Important:** Do not edit `main` directly. Coordinate shared table definitions with Jumanah and Diyam.
+The original exports omit the optional PasswordHash column added later; use the current diagram for the physical schema. See the verification record before merging. Do not edit main directly.

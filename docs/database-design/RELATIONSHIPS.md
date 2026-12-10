@@ -2,7 +2,7 @@
 
 **Project:** Evidence & Source Tracking System  
 **Owner:** Diyam — Database Design  
-**Status:** Ten relationships aligned with the current ER diagram, relational schema, and Jumanah's initial MySQL DDL. ON DELETE / ON UPDATE and ActivityLogs behavior remain pending team review.
+**Status:** All ten relationships and their cardinalities match the current DDL and original ERDPlus source. Schema reference: [Jumanah’s DDL at 0a14d73](https://github.com/ywnu/BASMAH/blob/0a14d7384136fec1cad5248839c84f1d14fedca9/sql/schema/01_create_tables.sql), reviewed 10 Dec 2026. Current implementation, not final team approval.
 
 ## Relationship inventory
 
@@ -27,11 +27,11 @@ All ten current foreign-key relationships are **one-to-many (1:N)** from the ref
 
 ## Participation and implementation notes
 
-- With the currently proposed `NOT NULL` FKs, each child row must reference exactly one existing parent; a parent can have zero related child rows. This matches the current schema's non-null foreign keys.
+- With the implemented `NOT NULL` FKs, each child row must reference exactly one existing parent; a parent can have zero related child rows. This matches the current schema's non-null foreign keys.
 - `Users` can play multiple roles (owner, creator, reviewer, editor, activity actor). These are distinct relationships and should be drawn separately.
 - Do not confuse `Users → Reviews` (`Performs`) with `Claims → Reviews` (`Receives`): each review needs both a reviewer and a reviewed claim.
-- Review `ActivityLogs.UserID` nullability for automated/system actions.
-- Decide on `ON DELETE` / `ON UPDATE` behavior with Jumanah and Hanan. Avoid automatic deletion of audit, evidence, reviews, and version history by default.
+- `ActivityLogs.UserID` is NOT NULL in the current DDL; claim creation logs its creator.
+- All ten FKs implement `ON DELETE RESTRICT` and `ON UPDATE CASCADE`; Hanan's policy still awaits final team approval.
 - The approved ERD, data dictionary, and SQL DDL must use identical FK targets and cardinalities.
 
-**Validation:** Jumanah reports creating the eight MySQL tables and testing foreign-key constraints. The final cascade policies and trigger behavior have not yet been approved.
+**Validation:** Jumanah reports creating the eight MySQL tables and testing foreign-key constraints. The trigger and FK actions have documented local tests, but final team approval and integrated replay remain pending.

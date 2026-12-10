@@ -2,11 +2,11 @@
 
 **Project:** Evidence & Source Tracking System  
 **Owner:** Diyam — Database Design  
-**Status:** Logical normalization analysis based on the initial MySQL schema. Formal functional-dependency review and final business rules remain pending.
+**Status:** Logical normalization analysis based on the current MySQL schema. Formal functional-dependency review and final business rules remain pending.
 
 ## Scope and assumptions
 
-The initial relational schema contains eight tables: Users, Projects, Sources, Claims, Evidence, Reviews, Versions, and ActivityLogs. Each table has a single-column surrogate primary key (e.g., UserID, ClaimID, EvidenceID). The analysis assumes each primary key uniquely determines all non-key attributes of its row, and that no additional business-rule functional dependencies exist among the non-key columns. This assumption must be checked before claiming formal 3NF compliance.
+The current relational schema contains eight tables: Users, Projects, Sources, Claims, Evidence, Reviews, Versions, and ActivityLogs. Each table has a single-column surrogate primary key (e.g., UserID, ClaimID, EvidenceID). Users.Email is also a single-column candidate key because it is UNIQUE and NOT NULL. Nullable PasswordHash is not a key. No composite candidate key is declared in this DDL. The analysis assumes each primary key uniquely determines all non-key attributes of its row, and that no additional business-rule functional dependencies exist among the non-key columns. This assumption must be checked before claiming formal 3NF compliance.
 
 ## First Normal Form (1NF)
 
@@ -43,6 +43,22 @@ Examples in BASMAH:
 - Versions stores ChangedBy rather than copying the editor's name.
 
 **Assessment:** The proposed schema is *designed toward 3NF*, but formal confirmation requires checking all business-rule functional dependencies and candidate keys. For example, if the project later requires a fixed mapping from Role to permissions or from SourceType to metadata, those facts should be modeled separately rather than redundantly copied.
+
+## Functional dependency inventory
+
+The dependencies below follow the current declared keys; no additional domain-specific functional dependencies are assumed.
+
+- Users: UserID → FullName, Email, PasswordHash, Role.
+- Projects: ProjectID → ProjectName, Description, OwnerID.
+- Sources: SourceID → Title, URL, SourceType.
+- Claims: ClaimID → ProjectID, CreatedBy, ClaimText, Status.
+- Evidence: EvidenceID → ClaimID, SourceID, EvidenceText, EvidenceType.
+- Reviews: ReviewID → ClaimID, ReviewerID, Decision, ReviewDate.
+- Versions: VersionID → ClaimID, ChangedBy, PreviousText, ChangedAt.
+- ActivityLogs: LogID → UserID, Action, ActionDate.
+- Users: Email → UserID, FullName, Role, PasswordHash (alternate candidate key).
+
+Under this explicitly stated dependency set, each determinant is a candidate key and all eight relations satisfy 3NF. Additional unmodeled business rules may change the conclusion; the DDL does not establish all possible dependencies.
 
 ## Summary
 

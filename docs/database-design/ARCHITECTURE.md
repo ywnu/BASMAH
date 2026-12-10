@@ -6,7 +6,7 @@
 
 ## 1. Database architecture
 
-BASMAH is designed around a **centralized relational database** managed by **MySQL**. The initial schema stores users, projects, claims, sources, evidence, reviews, version history, and activity logs in one database.
+BASMAH is designed around a **centralized relational database** managed by **MySQL**. The current schema stores users, projects, claims, sources, evidence, reviews, version history, and activity logs in one database.
 
 The current course deliverable focuses on the database schema and required SQL features: cascade behavior, triggers, transactions, indexing, and views. **A user interface or a database-to-interface connection is not required** under the instructor's updated instructions.
 
@@ -51,9 +51,9 @@ The Evidence table resolves the conceptual many-to-many association between Clai
 
 - Primary keys uniquely identify records.
 - Foreign keys link related tables.
-- The initial schema defines `Users.Email` as UNIQUE.
-- Cascade and restriction policies must be reviewed to avoid unintended loss of evidence or history.
-- Transactions, triggers, views, and indexes will be implemented and tested in MySQL by the assigned teammates.
+- The current schema defines `Users.Email` as UNIQUE.
+- All ten FKs implement RESTRICT on delete and CASCADE on update; team approval remains pending.
+- Transactions, triggers, views, and indexes have documented local tests by the assigned teammates; a clean integrated run remains pending.
 - Final column names and foreign-key directions must match the approved EER diagram and the actual MySQL schema.
 
 ## 5. Scope and validation
@@ -62,6 +62,6 @@ The Evidence table resolves the conceptual many-to-many association between Clai
 
 **Not required:** Custom frontend, API, or interface-to-database integration.
 
-**Pending confirmation:** Final ON DELETE / ON UPDATE rules, ActivityLogs trigger contract, actual test environment, and integrated SQL feature results.
+**Reported test environment:** Jumanah’s MySQL 8.0.41 / Workbench and disposable BASMAH_TEST database. Local read API smoke tests were reported on 2 Dec 2026. **Pending:** team approval and full integrated test; this design review did not independently execute MySQL.
 
 **Related documents:** `DATA_DICTIONARY.md`, `RELATIONSHIPS.md`, `NORMALIZATION.md`.

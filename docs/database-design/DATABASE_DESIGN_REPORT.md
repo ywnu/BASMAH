@@ -2,7 +2,7 @@
 
 **Project:** BASMAH – Evidence & Source Tracking System  
 **Section owner:** Diyam — Database Design  
-**Document status:** Design diagrams prepared and schema structure checked against the team's initial MySQL DDL. ON DELETE / ON UPDATE rules, ActivityLogs trigger behavior, and business constraints remain pending team review.
+**Document status:** Updated design baseline matched to current schema-integration DDL; pending team approval. Schema reference: [Jumanah’s DDL at 0a14d73](https://github.com/ywnu/BASMAH/blob/0a14d7384136fec1cad5248839c84f1d14fedca9/sql/schema/01_create_tables.sql), reviewed 10 Dec 2026. Current implementation, not final team approval.
 
 ## 1. Introduction and Database Design Overview
 
@@ -26,7 +26,7 @@ The proposed schema consists of eight entities:
 
 | Entity | Primary Key | Main attributes | Purpose |
 |---|---|---|---|
-| Users | UserID | FullName, Email, Role | Store users and their roles |
+| Users | UserID | FullName, Email, PasswordHash (optional), Role | Store users and their roles |
 | Projects | ProjectID | ProjectName, Description, OwnerID (FK) | Store projects owned by users |
 | Sources | SourceID | Title, URL, SourceType | Store reference sources |
 | Claims | ClaimID | ProjectID (FK), CreatedBy (FK), ClaimText, Status | Store statements to be supported and reviewed |
@@ -35,7 +35,7 @@ The proposed schema consists of eight entities:
 | Versions | VersionID | ClaimID (FK), ChangedBy (FK), PreviousText, ChangedAt | Record previous claim text and editor |
 | ActivityLogs | LogID | UserID (FK), Action, ActionDate | Record user activity |
 
-The initial schema's types, nullability, keys, and constraints are documented in `DATA_DICTIONARY.md`.
+The current schema's types, nullability, keys, and constraints are documented in `DATA_DICTIONARY.md`.
 
 ## 3. Relationships and Cardinalities
 
@@ -62,7 +62,7 @@ The proposed schema was organized to support the first three normal forms:
 - **2NF:** Each proposed table uses a single-column primary key, so no partial dependency on a subset of that primary key can exist. Other candidate keys must still be considered.
 - **3NF:** User, project, and source facts are stored in their respective tables rather than repeatedly copied into claims, evidence, or reviews. Formal 3NF verification requires checking all functional dependencies and business rules.
 
-The current structure is designed toward 3NF; compliance is **not yet formally verified**. Detailed reasoning and caveats are in `NORMALIZATION.md`.
+Under the declared candidate keys and explicitly documented functional-dependency assumptions, the eight relations satisfy 3NF. Unmodeled business-rule dependencies remain subject to team review. Detailed reasoning and caveats are in `NORMALIZATION.md`.
 
 ## 5. Database Architecture and Network Type
 
@@ -85,9 +85,9 @@ MySQL uses a **client–server access model**. If the client and server run on t
 - Every proposed table has a primary key.
 - Ten foreign-key columns represent the documented relationships.
 - Users.Email is UNIQUE in the initial MySQL schema.
-- Foreign keys are NOT NULL in the initial MySQL schema; exact deletion and update actions need team agreement.
+- Foreign keys are NOT NULL in the initial MySQL schema; the current DDL implements ON DELETE RESTRICT and ON UPDATE CASCADE on all ten FKs, pending team approval.
 - Deletion policies should protect review, evidence, and change history.
-- Allowed status/decision/type values, timestamp defaults, and additional business constraints remain to be finalized.
+- Five domain CHECK constraints are implemented; see DATA_DICTIONARY.md. PasswordHash is nullable and no login is implemented. Domain values and FK policy still await team approval.
 
 ## 7. ER Diagram and Relational Schema
 
@@ -99,17 +99,86 @@ The current ER diagram shows eight entities, their attributes and keys, and ten 
 
 Editable source: [BASMAH-ER-Diagram.erdplus](BASMAH-ER-Diagram.erdplus)
 
-### Relational Schema
+### Current relational schema (37 columns)
+
+```mermaid
+erDiagram
+    Users {
+        INT UserID PK
+        VARCHAR(100) FullName
+        VARCHAR(150) Email UK
+        VARCHAR(255) PasswordHash "nullable"
+        VARCHAR(30) Role
+    }
+    Projects {
+        INT ProjectID PK
+        VARCHAR(150) ProjectName
+        TEXT Description "nullable"
+        INT OwnerID FK
+    }
+    Sources {
+        INT SourceID PK
+        VARCHAR(200) Title
+        VARCHAR(500) URL "nullable"
+        VARCHAR(50) SourceType
+    }
+    Claims {
+        INT ClaimID PK
+        INT ProjectID FK
+        INT CreatedBy FK
+        TEXT ClaimText
+        VARCHAR(30) Status
+    }
+    Evidence {
+        INT EvidenceID PK
+        INT ClaimID FK
+        INT SourceID FK
+        TEXT EvidenceText
+        VARCHAR(30) EvidenceType
+    }
+    Reviews {
+        INT ReviewID PK
+        INT ClaimID FK
+        INT ReviewerID FK
+        VARCHAR(30) Decision
+        DATETIME ReviewDate
+    }
+    Versions {
+        INT VersionID PK
+        INT ClaimID FK
+        INT ChangedBy FK
+        TEXT PreviousText
+        DATETIME ChangedAt
+    }
+    ActivityLogs {
+        INT LogID PK
+        INT UserID FK
+        VARCHAR(100) Action
+        DATETIME ActionDate
+    }
+    Users ||--o{ Projects : owns
+    Projects ||--o{ Claims : contains
+    Users ||--o{ Claims : creates
+    Claims ||--o{ Evidence : has_evidence
+    Sources ||--o{ Evidence : provides
+    Claims ||--o{ Reviews : receives
+    Users ||--o{ Reviews : performs
+    Claims ||--o{ Versions : has_versions
+    Users ||--o{ Versions : edits
+    Users ||--o{ ActivityLogs : generates
+```
+
+### Original relational schema export (36-column baseline)
 
 ![BASMAH Relational Schema](BASMAH-Relational%20Schema.png)
 
 Editable source: [BASMAH-Relational Schema.erdplus](BASMAH-Relational%20Schema.erdplus)
 
-**Note:** Both PNG diagram assets have been uploaded to this directory. Final business rules and trigger integration are pending team review.
+**Note:** The original ERDPlus and PNG exports predate optional PasswordHash and the five CHECK constraints; the current diagram above and data dictionary are authoritative for the referenced DDL. The conceptual relationships have not changed. Team review is pending.
 
 ## 8. Conclusion
 
-The current BASMAH design documents an eight-entity relational model with explicit keys and relationships. Its separation of users, projects, claims, evidence, sources, reviews, and history provides a foundation for implementing a traceable evidence-management database. The ER diagram and relational schema are prepared and have been checked against the team's initial MySQL DDL. Final approval depends on agreeing on business rules and verifying the team's final MySQL scripts.
+The current BASMAH design documents an eight-entity relational model with explicit keys and relationships. Its separation of users, projects, claims, evidence, sources, reviews, and history provides a foundation for implementing a traceable evidence-management database. The ER diagram and relational schema are prepared and have been checked against the team's initial MySQL DDL. Static review confirms the current 8 tables, 37 columns, 8 PKs, 10 FKs and five CHECK constraints. Final approval depends on agreeing on business rules and verifying the team's final MySQL scripts.
 
 ## Related design files
 
