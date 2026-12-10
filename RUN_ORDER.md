@@ -17,9 +17,9 @@
 | Step | Owner / branch | File | Purpose |
 | --- | --- | --- | --- |
 | 1 | Jumanah — `feature/schema-integration` | `sql/schema/01_create_tables.sql` | Creates `BASMAH`, 8 tables, 10 FKs, five CHECK constraints and nullable `Users.PasswordHash` |
-| 2 | Aseel — `feature/sql-operations` | `ASEEL_NEW/SQL/OPERATIONS/02_seed_data.sql` | Inserts shared demo records; leave `ActivityLogs` empty |
-| 3 | Aseel — `feature/sql-operations` | `ASEEL_NEW/SQL/OPERATIONS/02b_data_quality_checks.sql` | 5 checks; each query returns **0 rows** |
-| 4 | Aseel — `feature/sql-operations` | `ASEEL_NEW/SQL/OPERATIONS/03_queries.sql` | 19 SQL demonstrations; Q18 rolls back; Q19 inserts/deletes a disposable claim |
+| 2 | Aseel — `feature/sql-operations` | `sql/operations/02_seed_data.sql` | Inserts shared demo records; leave `ActivityLogs` empty |
+| 3 | Aseel — `feature/sql-operations` | `sql/operations/02b_data_quality_checks.sql` | 5 checks; each query returns **0 rows** |
+| 4 | Aseel — `feature/sql-operations` | `sql/operations/03_queries.sql` | 19 SQL demonstrations; Q18 rolls back; Q19 inserts/deletes a disposable claim |
 | 5 | Bayader — `feature/views-triggers-indexes` | `sql/advanced/04_views.sql` | Creates `vw_ClaimEvidenceSources` |
 | 6 | Bayader — `feature/views-triggers-indexes` | `sql/advanced/05_triggers.sql` | Creates `trg_claim_after_insert` on `Claims` |
 | 7 | Bayader — `feature/views-triggers-indexes` | `sql/advanced/06_indexes.sql` | Creates `idx_claims_status` |
@@ -28,7 +28,7 @@
 
 **Why Aseel's queries precede the trigger:** Q19 inserts a throwaway claim. If run after the trigger is installed, its audit record persists even when the claim is later deleted. Running Q19 before installing Bayader's trigger makes initial audit-log counts predictable. Subsequent new claims should generate audit entries.
 
-**Do not use the legacy files** under `sql/operations/` on Aseel's branch for this run. In particular, the old seed uses `basmah_db` and incompatible column names. As reviewed 10 Dec 2026, `ASEEL_NEW/SQL/OPERATIONS/` is the compatible source; Aseel is cleaning duplicate directories and may move it. Verify her final official path and update this run order before the clean full replay.
+**Official SQL paths verified on 10 Dec 2026:** Aseel cleaned `feature/sql-operations` and the reviewed seed, quality checks, and 19 queries are now under `sql/operations/`. The previous `ASEEL_NEW/SQL/OPERATIONS/` reference is superseded. Verify that PR #5 retains these exact files before integrating; do not use an old local checkout.
 
 ## Migration for a database already created with the older schema
 
@@ -110,15 +110,15 @@ A passed trigger smoke test confirms the specific audit insert and rollback beha
 - **APPROVED — 10 Dec 2026:** `ON DELETE RESTRICT / ON UPDATE CASCADE` for all ten FKs. Hanan documented FK/COMMIT/ROLLBACK/isolation tests and agreed; the rest of the team also confirmed. Schema freeze applies unless final regression reveals a genuine defect.
 - Bayader's audit trigger requires `Claims.CreatedBy` to reference an existing user; the current `ActivityLogs.UserID NOT NULL` is compatible.
 - `Users.PasswordHash VARCHAR(255) NULL` is approved for future authentication support. Real login and tokens are **not implemented**; the team selected option A (demo-only client-provided user IDs) and must not describe it as secure authentication or deploy it publicly.
-- Aseel has uploaded a newer read/write FastAPI implementation on `feature/backend-api` under `backend new/backend/`, with API.md and tests; the older `backend/` tree still exists. Aseel reports 29 regular backend tests passing and 15 write-flow tests passing on local MySQL. First consolidate to one official backend path, then rerun it against the clean agreed schema; preserve the local-only no-login option A limitation.
-- Diyam/Deem should replace mock-data frontend calls with the agreed snake_case read/write API (`{items,total,limit,offset}` for lists), demonstrate persistence after a reload, and document successful frontend ↔ API ↔ MySQL flows. No mock Create should be presented as persistent.
+- Aseel's `feature/backend-api` branch currently contains **two** full directories: `backend/` and `BASMAH BACKEND FINAL/backend/`. The root `backend/` now contains read/write v0.4 endpoints, but a single official implementation path still requires Aseel's confirmation and duplicate cleanup before merge. Aseel reports 29 regular backend tests and 15 real write-flow tests passing locally; these do not replace the final V14-to-API-to-MySQL test. Keep the API loopback-only (option A has no real login).
+- Diyam added a **local V14 MySQL mode** on `feature/web-interface` (`frontend/site/web/mysql-client.js`, `mysql-app.js`), with 12 mocked API checks reported; the hosted site remains independent. Run `http://127.0.0.1:4173/index.html?mode=mysql` only with the locally running backend and isolated MySQL data; confirm real read/write persistence after reload, Versions/ActivityLogs, 403/404/422 and capture evidence. Do not present mocked test passes as live integration.
 - Collect test screenshots/logs, resolve differences, review PRs, then integrate **approved** code into `main`.
 
 ## Troubleshooting and safety
 
 - **Table exists but changes are missing:** `IF NOT EXISTS` does not modify the table. Use a reviewed `ALTER TABLE` migration or a new disposable database; never erase your working one.
 - **Duplicate primary key on seed:** likely seeded twice or used a nonempty database. Stop; don't delete user data to make the script pass.
-- **Unknown column/table from Aseel's files:** likely running the legacy `sql/operations/` script instead of `ASEEL_NEW/SQL/OPERATIONS/`.
+- **Unknown column/table from Aseel's files:** verify that `feature/sql-operations/sql/operations/` matches the latest PR #5 and that the seed is not from a stale local checkout (the former `ASEEL_NEW` directory was superseded).
 - **Unexpected audit log after demo DELETE:** check whether Q19 ran after the trigger was installed; audit trails can legitimately record a creation even if the claim is deleted later.
 - **Index/trigger already exists:** do not blindly rerun creation scripts on an already configured schema.
 - **Integration status:** passing tests documented on individual branches does **not** mean this full sequence has been executed and passed together.
