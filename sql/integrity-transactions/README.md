@@ -6,7 +6,7 @@
 
 ## Tasks
 1. Test primary/foreign-key, uniqueness, NOT NULL and other approved integrity constraints.
-2. Demonstrate an agreed ON DELETE CASCADE relationship only where deletion is safe; document restricted alternatives.
+2. Verify the approved ON DELETE RESTRICT and ON UPDATE CASCADE policies for all ten foreign key relationships; document the test results.
 3. Prepare MySQL START TRANSACTION, COMMIT and ROLLBACK demonstrations.
 4. Demonstrate sequential/concurrent transaction behavior using separate sessions where applicable.
 5. Record expected and actual results, including failed constraint tests.
