@@ -3,6 +3,8 @@
 All SQL values are passed as parameters (%s), never pasted into the SQL text,
 so user input cannot change the query (protects against SQL injection).
 """
+from contextlib import contextmanager
+
 import mysql.connector
 from mysql.connector import pooling
 
@@ -61,3 +63,24 @@ def execute(sql, params=()):
         raise
     finally:
         conn.close()
+
+
+@contextmanager
+def transaction():
+    """One connection for several statements: commits at the end, rolls everything back on any error.
+
+    Usage:
+        with db.transaction() as cur:
+            cur.execute("INSERT ...", params)
+    """
+    conn = get_pool().get_connection()
+    try:
+        cur = conn.cursor(dictionary=True)
+        yield cur
+        conn.commit()
+        cur.close()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()  # returns the connection to the pool

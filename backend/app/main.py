@@ -4,13 +4,13 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app import db
-from app.routers import read
+from app import db, writes
+from app.routers import read, write
 
 app = FastAPI(
     title="BASMAH API (local prototype)",
     description="Backend prototype for the BASMAH database. Runs locally only.",
-    version="0.2.0",
+    version="0.4.0",
 )
 
 # Local development only: allow a frontend running on localhost (any port) to call this API.
@@ -22,6 +22,28 @@ app.add_middleware(
 )
 
 app.include_router(read.router)
+app.include_router(write.router)
+
+
+@app.exception_handler(writes.NotFoundError)
+async def not_found_handler(request: Request, exc: writes.NotFoundError):
+    return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+
+@app.exception_handler(writes.PermissionDeniedError)
+async def permission_handler(request: Request, exc: writes.PermissionDeniedError):
+    return JSONResponse(status_code=403, content={"detail": str(exc)})
+
+
+@app.exception_handler(writes.InvalidInputError)
+async def invalid_input_handler(request: Request, exc: writes.InvalidInputError):
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+
+@app.exception_handler(mysql.connector.IntegrityError)
+async def integrity_handler(request: Request, exc: mysql.connector.IntegrityError):
+    """The database itself refused the values (CHECK or foreign key)."""
+    return JSONResponse(status_code=422, content={"detail": "The database rejected these values."})
 
 
 @app.exception_handler(mysql.connector.Error)
