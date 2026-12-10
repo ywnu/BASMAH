@@ -74,3 +74,61 @@ Temporary test records were managed using transactions and rollback.
 - [x] Pull request opened for integration review.
 
 **Important:** Do not edit `main` directly. Coordinate shared table definitions with Jumanah and Diyam.
+## Integration Testing Results - December 10, 2026
+
+Integration testing was completed successfully using MySQL 8.0.41
+in an isolated database named `BASMAH_INTEGRATION_TEST`.
+
+The original BASMAH database and SQL implementation were preserved.
+
+### Integration Validation
+
+| Test | Expected Result | Actual Result | Status |
+|---|---|---|---|
+| Schema creation | 8 tables | 8 tables | PASS |
+| Foreign keys | 10 | 10 | PASS |
+| CHECK constraints | 5 | 5 | PASS |
+| Seed data | All records inserted | All records inserted | PASS |
+| Data quality checks | 5 empty results | 5 empty results | PASS |
+| SQL queries | 19 successful queries | 19 successful queries | PASS |
+| View retrieval | 16 rows | 16 rows | PASS |
+| Trigger execution | 1 automatic activity log | 1 activity log | PASS |
+| Claim rollback | 0 remaining records | 0 | PASS |
+| Activity log rollback | 0 remaining records | 0 | PASS |
+| Index creation | idx_claims_status | idx_claims_status | PASS |
+| Index usage | Index selected by MySQL | Index selected | PASS |
+
+### Final Database Verification
+
+| Table | Final Record Count |
+|---|---:|
+| Users | 6 |
+| Projects | 3 |
+| Sources | 8 |
+| Claims | 12 |
+| Evidence | 16 |
+| Reviews | 12 |
+| Versions | 5 |
+| ActivityLogs | 0 |
+
+### Integration Testing Screenshots
+
+- [Data Quality Checks](screenshots/05_integration_data_quality.png)
+- [View Validation](screenshots/06_integration_view.png)
+- [Trigger Validation](screenshots/07_integration_trigger.png)
+- [Index Validation](screenshots/08_integration_index.png)
+- [Final Verification](screenshots/09_integration_final_verification.png)
+
+### Integration Conclusion
+
+All SQL integration tests passed successfully.
+The Views, Triggers, and Indexes are compatible with the reviewed
+schema and seed data without changes to the original SQL implementation.
+
+MySQL selected idx_claims_status during EXPLAIN.
+Note 1003 was informational and did not indicate an error.
+
+Database integration testing is complete.
+Frontend and backend integration testing remains pending.
+Final branch merging is subject to team approval.
+
