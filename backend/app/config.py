@@ -13,7 +13,7 @@ DB_PORT = int(os.getenv("DB_PORT", "3306"))
 DB_USER = os.getenv("DB_USER", "root")
 DB_PASSWORD = os.getenv("DB_PASSWORD", "")
 DB_NAME = os.getenv("DB_NAME", "BASMAH")
-DB_POOL_SIZE = int(os.getenv("DB_POOL_SIZE", "5"))
+DB_POOL_SIZE = int(os.getenv("DB_POOL_SIZE", "20"))
 
 # Approved allowed values (same as the CHECK constraints in the schema and as used in sql/operations/02_seed_data.sql)
 CLAIM_STATUSES = ["Pending", "Verified", "Disputed", "Rejected"]
