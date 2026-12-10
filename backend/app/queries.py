@@ -200,16 +200,3 @@ def list_activity_logs(user_id, search, limit, offset):
         where.append("l.Action LIKE %s")
         params.append(f"%{search}%")
     return _page(LOG_COLS, LOG_FROM, where, params, "l.ActionDate DESC, l.LogID DESC", limit, offset)
-
-
-# ---------- single rows (used after an insert) ----------
-def get_evidence(evidence_id):
-    return db.fetch_one(
-        f"SELECT {EVIDENCE_COLS} FROM {EVIDENCE_FROM} WHERE e.EvidenceID = %s", (evidence_id,)
-    )
-
-
-def get_review(review_id):
-    return db.fetch_one(
-        f"SELECT {REVIEW_COLS} FROM {REVIEW_FROM} WHERE r.ReviewID = %s", (review_id,)
-    )

@@ -1,6 +1,6 @@
 # BASMAH API – endpoint contract (local prototype)
 
-Status: **read endpoints implemented** (v0.3: project search and `GET /activity-logs` after Diyam's review) and **write endpoints implemented in v0.4** (prototype: no real login, see the limitation in the write section).
+Status: **read endpoints implemented** (v0.3: added project search and `GET /activity-logs` after Diyam's review); write endpoints are a **proposal** (not built yet).
 The API runs locally only (not deployed). Data comes from the MySQL database `BASMAH` (Jumanah's schema).
 Interactive documentation while the server runs: `http://127.0.0.1:8000/docs`.
 
@@ -17,9 +17,8 @@ Interactive documentation while the server runs: `http://127.0.0.1:8000/docs`.
 
 | Code | Meaning |
 |---|---|
-| 403 | The acting user is not allowed (e.g. a non-Reviewer records a review) |
 | 404 | The item does not exist (e.g. `/claims/9999`) |
-| 422 | Invalid input (unknown value, bad `limit`, missing field) |
+| 422 | Invalid input (unknown filter value, bad `limit`, missing field) |
 | 503 | Database not reachable |
 
 - **Allowed values are provisional** (the schema does not fix them yet). Frontend dropdowns should load them from
@@ -220,112 +219,45 @@ The search is not case-sensitive and also matches the project name (e.g. `search
 ```
 (The example values are illustrative: the real content depends on the audit trigger.)
 
-## Write endpoints (implemented in v0.4 – prototype, authentication option A)
+## Write endpoints (proposal – to be confirmed by the team, not implemented yet)
 
-**Important limitation:** there is **no real login** yet. The request says who is acting (`created_by`, `changed_by`, `reviewer_id`)
-and the API checks that this user exists and has the right role. Because the id comes from the client, this is **not secure**.
-It is meant for the demo; real authentication is a separate phase (see "Authentication options" below).
-There are **no DELETE endpoints**: the schema uses `ON DELETE RESTRICT` and evidence/review history must be kept.
-Every write runs in one database transaction. Successful creates return **201** and the created item (same shape as the read endpoints).
+There is no login in this prototype, so the request says who is acting (`created_by`, `changed_by`, `reviewer_id`).
+There are **no DELETE endpoints**: the schema uses `ON DELETE RESTRICT` and evidence/review history must be preserved.
 
-| Method & path | Request body | Success | Rules checked by the API |
+| Method & path | Request body | Success | Notes |
 |---|---|---|---|
-| `POST /projects` | `project_name`, `description` (optional), `owner_id` | 201 + project | `owner_id` must exist (404) |
-| `POST /sources` | `title`, `url` (optional), `source_type` | 201 + source | `source_type` must be an allowed value (422) |
-| `POST /claims` | `project_id`, `created_by`, `claim_text`, `status` (optional, default `Pending`) | 201 + claim | project and user must exist (404); `status` allowed (422) |
-| `PUT /claims/{claim_id}` | `changed_by`, `claim_text` and/or `status` | 200 + claim | claim and user must exist (404); at least one of text/status (422). If `claim_text` really changes, the **old text is saved in `Versions.PreviousText` in the same transaction**; the claim row is locked while editing (`FOR UPDATE`) |
-| `POST /evidence` | `claim_id`, `source_id`, `evidence_text`, `evidence_type` | 201 + evidence | claim and source must exist (404); `evidence_type` allowed (422) |
-| `POST /reviews` | `claim_id`, `reviewer_id`, `decision` | 201 + review | claim and reviewer must exist (404); `decision` allowed (422); **only a user with the `Reviewer` role may review (403)** and **never their own claim (403)**. `review_date` = now |
+| `POST /projects` | `project_name`, `description` (optional), `owner_id` | 201 + project | `owner_id` must exist |
+| `POST /sources` | `title`, `url` (optional), `source_type` | 201 + source | |
+| `POST /claims` | `project_id`, `created_by`, `claim_text`, `status` (optional, default `Pending`) | 201 + claim | |
+| `PUT /claims/{claim_id}` | `changed_by`, `claim_text` and/or `status` | 200 + claim | If `claim_text` changes, the old text is saved in `Versions.PreviousText` in the **same transaction** |
+| `POST /evidence` | `claim_id`, `source_id`, `evidence_text`, `evidence_type` | 201 + evidence | |
+| `POST /reviews` | `claim_id`, `reviewer_id`, `decision` | 201 + review | `ReviewDate` = now |
 
-Error formats: a **missing field or wrong type** is rejected by FastAPI with 422 and a **list** in `detail`; a **rule/value problem** returns 422, 404 or 403 with a **text** `detail`
-(for example `Invalid status 'Banana'. Allowed values: Pending, Verified, Disputed, Rejected`). If the database itself refuses a value (CHECK or foreign key) the API returns 422 `The database rejected these values.`
+Write errors: **404** if a referenced id does not exist (claim, source, user…), **422** for a missing field or a value that
+is not allowed, **409** reserved for conflicts. Inserts will fire Bayader's audit trigger on `ActivityLogs`.
 
-A review does **not** change the claim status automatically; the status is changed only with `PUT /claims/{id}` (open question 2 below).
-Inserting a claim fires Bayader's audit trigger, so the claim's `created_by` must be a real user (it becomes `ActivityLogs.UserID`).
-
-### Example: `POST /claims`  (request)
+### Example request: `POST /reviews`
 ```json
-{"project_id": 4, "created_by": 6, "claim_text": "Test claim text"}
+{"claim_id": 4, "reviewer_id": 4, "decision": "Approve"}
 ```
-Response **201**:
-```json
-{
-  "claim_id": 13,
-  "project_id": 4,
-  "project_name": "Test Project",
-  "created_by": 6,
-  "created_by_name": "Sara Alshayea",
-  "claim_text": "Test claim text",
-  "status": "Pending",
-  "evidence": [],
-  "reviews": [],
-  "versions": []
-}
-```
-
-### Example: `PUT /claims/13`  (request)
-```json
-{"changed_by": 6, "claim_text": "Edited claim text"}
-```
-Response **200** (excerpt: the old text appears in `versions`):
-```json
-{
-  "claim_id": 13,
-  "claim_text": "Edited claim text",
-  "status": "Disputed",
-  "versions": [
-    {
-      "version_id": 6,
-      "claim_id": 13,
-      "changed_by": 6,
-      "changed_by_name": "Sara Alshayea",
-      "previous_text": "Test claim text",
-      "changed_at": "2026-11-29T10:00:00"
-    }
-  ]
-}
-```
-
-### Example: `POST /reviews`  (request) and response **201**
-```json
-{"claim_id": 13, "reviewer_id": 4, "decision": "Approve"}
-```
-```json
-{
-  "review_id": 13,
-  "claim_id": 13,
-  "reviewer_id": 4,
-  "reviewer_name": "Hanan Almutairi",
-  "decision": "Approve",
-  "review_date": "2026-11-29T10:05:00"
-}
-```
-
-### Example: error `POST /reviews` by a Researcher -> 403
-```json
-{"detail": "Only a user with the Reviewer role can record a decision"}
-```
-
-(The values in the examples are illustrative; timestamps are set by the database when the row is written.)
 
 ## Feedback from Diyam (frontend) and current position
 | # | Point | Position |
 |---|---|---|
 | 1 | Search in `GET /projects` (project title or researcher name) | **Done** (`search` parameter) |
-| 2 | Login and permissions (Guest / Researcher / Reviewer / Admin); backend should verify the user instead of trusting a user id from the frontend | **Prototype only (option A)**. `PasswordHash` now exists in the schema (NULL), but login is a separate phase if time allows |
+| 2 | Login and permissions (Guest / Researcher / Reviewer / Admin); backend should verify the user instead of trusting a user id from the frontend | **Needs a team decision** (see below). The prototype currently has no authentication |
 | 3 | Comments and project publishing are not in the schema | **Needs Jumanah** before any change |
-| 4 | Only a Reviewer may record a decision; a researcher must not review their own claim | **Done** in `POST /reviews` (role must be `Reviewer`, and not the claim's creator). Admins are not allowed to review; to be confirmed with the team |
+| 4 | Only a Reviewer may record a decision; a researcher must not review their own claim | Can be enforced in `POST /reviews` (reviewer's role must be `Reviewer`, and the reviewer must not be the claim's creator). To be confirmed |
 | 5 | `GET /activity-logs` for the admin dashboard | **Done** (read-only) |
 
-### Authentication options (option A is what the write endpoints use today)
+### Authentication options (decision needed before the write endpoints)
 - **A. Prototype (no real login):** the request carries the acting user id and the API checks that user's role. Simple, but it is **not secure** because the id comes from the client. It must be documented as a limitation.
 - **B. Real login:** needs a password hash column in `Users` (schema change by Jumanah), a login endpoint and tokens, so the API can identify the user itself. More work, and every endpoint must check the token.
 
 ## Open questions for the team
-0. **Everyone:** the write endpoints use option A. Do we build real login (option B) after the merge, or keep option A and document it as a limitation?
+0. **Everyone:** choose option A or B for authentication (above) before the write endpoints are built.
 1. **Jumanah / Diyam:** final allowed values for `Claims.Status`, `Evidence.EvidenceType`, `Reviews.Decision`, `Users.Role`, `Sources.SourceType`.
-2. **Everyone:** should a review automatically change the claim status, or only the `PUT /claims/{id}` call (current behaviour)?
-6. **Everyone:** who may edit or create claims? Only the review rule is enforced today; any existing user may create or edit a claim.
+2. **Everyone:** should a review automatically change the claim status, or only the `PUT /claims/{id}` call?
 3. **Diyam (frontend):** are these field names and shapes enough for the pages? Which extra filters or endpoints do you need?
 4. **Bayader:** the audit trigger needs `ActivityLogs.UserID` (NOT NULL), so write requests always carry the acting user id. Is that what you expect?
 5. **Jumanah:** any change to the schema (names, CHECK constraints, ON DELETE) after the freeze -> the API must be re-checked.
