@@ -1,4 +1,9 @@
 (async () => {
+  if(location.protocol==='http:'&&['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).get('mode')==='mysql'&&document.getElementById('workspace')){
+    const load=src=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=reject;document.body.append(s);});
+    try{await load('mysql-client.js');await load('mysql-app.js');}catch{const p=document.getElementById('project-list');p.textContent='Local MySQL integration unavailable.';}
+    return;
+  }
   const en=document.documentElement.lang==='en', tr=(ar,english)=>en?english:ar;
   const home=en?'index-en.html':'index.html', login=en?'login-en.html':'login.html';
   const form=document.getElementById('account-form'), message=document.getElementById('account-message');

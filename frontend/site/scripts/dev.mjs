@@ -22,4 +22,4 @@ createServer(async(req,res)=>{
     const response=await worker.fetch(request,{DB:db});
     res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));
   }catch{res.writeHead(500);res.end();}
-}).listen(port,'0.0.0.0');
+}).listen(port,'127.0.0.1');
