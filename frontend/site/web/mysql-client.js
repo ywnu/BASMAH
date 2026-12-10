@@ -13,6 +13,7 @@ function payload(table,d,actor,id){
  if(table==='Reviews')body.reviewer_id=actor;
  return {path:'/'+map[table][0]+(id?'/'+id:''),method:id?'PUT':'POST',body};
 }
+function eligibleReviewers(users,creatorId){return users.filter(u=>u.Role==='Reviewer'&&Number(u.UserID)!==Number(creatorId));}
 function create(fetcher=globalThis.fetch){
  const origin='http://127.0.0.1:8000';
  async function request(path,method='GET',body){
@@ -24,9 +25,15 @@ function create(fetcher=globalThis.fetch){
  }
  async function list(path){const all=[];for(let i=0;i<1000;i++){const p=await request('/'+path+'?limit=100&offset='+all.length);if(!Array.isArray(p.items)||!Number.isSafeInteger(p.total)||p.total<0||p.offset!==all.length||p.items.length>100)throw Error('Invalid list response');all.push(...p.items);if(all.length>=p.total)return all;if(!p.items.length)throw Error('Incomplete list');}throw Error('Too many records');}
  async function load(){const health=await request('/health/db');if(health.database!=='connected')throw Error('MySQL not connected');const allowed=await request('/meta/allowed-values');for(const k of ['claim_statuses','review_decisions','source_types','evidence_types','user_roles'])if(!Array.isArray(allowed[k])||!allowed[k].length)throw Error('Missing allowed values: '+k);
- const db=Object.fromEntries(await Promise.all(Object.entries(map).map(async ([t,[path,...fields]])=>[t,(await list(path)).map(row=>Object.fromEntries(fields.map(f=>[f,row[snake(f)]])))])));return {db,allowed};}
- return {load,save:(t,d,a,id)=>{const p=payload(t,d,a,id);return request(p.path,p.method,p.body);}};
+ const db={};const entries=Object.entries(map);
+ // Keep requests below the backend's original five-connection pool even during normal reloads.
+ for(let i=0;i<entries.length;i+=3){
+   const batch=await Promise.allSettled(entries.slice(i,i+3).map(async ([t,[path,...fields]])=>[t,(await list(path)).map(row=>Object.fromEntries(fields.map(f=>[f,row[snake(f)]])))]));
+   for(const result of batch){if(result.status==='rejected')throw result.reason;const [t,rows]=result.value;db[t]=rows;}
+ }
+ return {db,allowed};}
+ return {load,eligibleReviewers,save:(t,d,a,id)=>{const p=payload(t,d,a,id);return request(p.path,p.method,p.body);}};
 }
-if(typeof module==='object'&&module.exports)module.exports={create,payload,snake};
+if(typeof module==='object'&&module.exports)module.exports={create,payload,snake,eligibleReviewers};
 else if(['localhost','127.0.0.1'].includes(location.hostname)&&location.protocol==='http:'&&new URLSearchParams(location.search).get('mode')==='mysql')root.BasmahMysql=create();
 })(globalThis);

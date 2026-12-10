@@ -119,9 +119,8 @@ let formTable, context={};
 function openForm(row=null,table=current,scope={}){
   if(!ready||!actor)return;
   if(row&&table!=='Claims')return;
-  if(table==='Reviews'&&db.Users.find(u=>u.UserID===actor)?.Role!=='Reviewer'){const message=tr('اختاري مستخدمًا بدور Reviewer من مساحة العمل.','Select a Reviewer actor in the workspace.');$('feedback').textContent=message;if(!manager.hidden){const notice=el('p',message,'empty-panel');notice.setAttribute('role','status');manager.prepend(notice);}return;}
   formTable=table;context=scope;
-  editing=row;$('fields').replaceChildren();$('form-error').textContent='';
+  editing=row;$('fields').replaceChildren();$('form-error').textContent='';$('record-form').querySelector('[type=submit]').disabled=false;
   $('form-heading').textContent=(row?tr('تعديل','Edit'):tr('إضافة','Add'))+' · '+label(table);
   for(const f of writable[table]){
     const labelEl=el('label',fieldName(f));let control;
@@ -149,10 +148,20 @@ function openForm(row=null,table=current,scope={}){
   }
   if(table==='Reviews'){
     const choice=$('record-form').elements.ClaimID,summary=el('section');
+    const reviewerLabel=el('label',tr('المراجع التجريبي (ليس تسجيل دخول)','Demo reviewer (not authentication)'));
+    const reviewer=el('select');reviewer.name='DemoReviewer';reviewer.required=true;
+    reviewerLabel.append(reviewer);$('fields').append(reviewerLabel);
+    const submit=$('record-form').querySelector('[type=submit]');
     function updateSummary(){
       const claim=db.Claims.find(c=>c.ClaimID===Number(choice.value));
       summary.replaceChildren();
       if(claim){summary.append(el('strong',claim.ClaimText));appendEvidence(summary,claim);}
+      const eligible=claim?api.eligibleReviewers(db.Users,claim.CreatedBy):[];
+      reviewer.replaceChildren(option('',tr('اختاري مراجعًا','Select a reviewer')),...eligible.map(u=>option(u.UserID,u.FullName+' · '+u.Role)));
+      reviewer.value='';
+      reviewer.disabled=!eligible.length;
+      submit.disabled=!eligible.length;
+      $('form-error').textContent=eligible.length?'':tr('لا يوجد مراجع مؤهل لهذا الادعاء.','No eligible reviewer for this claim.');
     }
     choice.onchange=updateSummary;updateSummary();$('fields').prepend(summary);
   }
@@ -163,8 +172,15 @@ async function save(event){
   const form=event.currentTarget,data={};
   for(const f of writable[formTable]){const ctrl=form.elements[f];const v=ctrl.value.trim();if(ctrl.required&&!v){ctrl.focus();return;}data[f]=references[f]?Number(v):v||null;}
   const table=formTable,prior=editing,scope={...context};
+  let selectedActor=actor;
+  if(table==='Reviews'){
+    selectedActor=Number(form.elements.DemoReviewer?.value);
+    const claim=db.Claims.find(c=>c.ClaimID===data.ClaimID);
+    if(!claim||!api.eligibleReviewers(db.Users,claim.CreatedBy).some(u=>u.UserID===selectedActor)){
+      $('form-error').textContent=tr('اختاري مراجعًا مؤهلًا غير صاحب الادعاء.','Select an eligible reviewer other than the claim author.');return;
+    }
+  }
   const submit=form.querySelector('[type=submit]');submit.disabled=true;
-  const selectedActor=actor;
   try{
     await api.save(table,data,selectedActor,prior?.[tables[table][0]]);
   }catch(e){$('form-error').textContent=errorText(e);submit.disabled=false;return;}
@@ -221,7 +237,7 @@ function projectRoute(){
   const back=el('a',tr('كل مشاريعي','My projects'),'row-action');back.href='#workspace';back.onclick=()=>selectTab('Projects');
   manager.append(back,el('h2',row.ProjectName),el('p',row.Description));
   const bar=el('div',undefined,'project-footer');
-  bar.append(action(tr('معاينة قبل النشر','Preview before publishing'),()=>location.hash='preview-'+project));
+  bar.append(action(tr('معاينة المشروع','Preview project'),()=>location.hash='preview-'+project));
   manager.append(bar,el('h3',tr('الادعاءات والأدلة','Claims and evidence')),action(tr('إضافة ادعاء','Add claim'),()=>openForm(null,'Claims',{project})));
   const claims=db.Claims.filter(c=>c.ProjectID===project);
   if(!claims.length)manager.append(el('p',tr('أضيفي أول ادعاء ثم اربطيه بدليله ومصدره.','Add a claim, then link evidence and a source.')));
