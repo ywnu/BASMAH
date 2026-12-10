@@ -2,7 +2,7 @@
 
 **Owner:** Jumanah Alotaibi  
 **Branch:** `feature/schema-integration`  
-**Status:** SQL smoke checks reported on BASMAH_TEST; full clean setup with newly added PasswordHash/CHECK constraints, end-to-end API testing and final team approval remain pending.
+**Status (10 Dec 2026):** All five members approved the 37-column schema baseline, five CHECK domains, nullable PasswordHash, and ten RESTRICT/CASCADE FK policies. Prior local SQL and backend tests are documented, but the final clean integrated run, frontend read/write integration, and merge remain pending.
 
 ## Before running
 
@@ -23,12 +23,12 @@
 | 5 | Bayader — `feature/views-triggers-indexes` | `sql/advanced/04_views.sql` | Creates `vw_ClaimEvidenceSources` |
 | 6 | Bayader — `feature/views-triggers-indexes` | `sql/advanced/05_triggers.sql` | Creates `trg_claim_after_insert` on `Claims` |
 | 7 | Bayader — `feature/views-triggers-indexes` | `sql/advanced/06_indexes.sql` | Creates `idx_claims_status` |
-| 8 | Hanan — `feature/integrity-transactions` | `docs/deletion_policy.md` | Review documented FK/COMMIT/ROLLBACK/constraint tests and confirm policy; **this is documentation, not an executable SQL script** |
+| 8 | Hanan — `feature/integrity-transactions` | `docs/deletion_policy.md` | Team-approved FK policy and documented FK/COMMIT/ROLLBACK/isolation tests; **documentation, not an executable SQL script** |
 | 9 | Jumanah + team | Verification and final regression below | Check counts, view, trigger, index, integrity, and evidence |
 
 **Why Aseel's queries precede the trigger:** Q19 inserts a throwaway claim. If run after the trigger is installed, its audit record persists even when the claim is later deleted. Running Q19 before installing Bayader's trigger makes initial audit-log counts predictable. Subsequent new claims should generate audit entries.
 
-**Do not use the legacy files** under `sql/operations/` on Aseel's branch for this run. In particular, the old seed uses `basmah_db` and incompatible column names; use `ASEEL_NEW/SQL/OPERATIONS/` until the team consolidates the approved paths.
+**Do not use the legacy files** under `sql/operations/` on Aseel's branch for this run. In particular, the old seed uses `basmah_db` and incompatible column names. As reviewed 10 Dec 2026, `ASEEL_NEW/SQL/OPERATIONS/` is the compatible source; Aseel is cleaning duplicate directories and may move it. Verify her final official path and update this run order before the clean full replay.
 
 ## Migration for a database already created with the older schema
 
@@ -106,12 +106,12 @@ A passed trigger smoke test confirms the specific audit insert and rollback beha
 
 ## Checkpoint C — integration handoff
 
-- Five CHECK constraints are now in the updated schema using the Role/Status/Decision/EvidenceType/SourceType values confirmed by Aseel as matching her seed and backend config; remaining team review is required before final merge.
-- Confirm Hanan's proposed **ON DELETE RESTRICT / ON UPDATE CASCADE** for all 10 FKs with the team before declaring schema freeze.
+- **APPROVED — 10 Dec 2026:** All five CHECK value lists (Role, Status, Decision, EvidenceType, SourceType) match Aseel's seed and backend config and were accepted by all five team members. Preserve these exact values for the final baseline.
+- **APPROVED — 10 Dec 2026:** `ON DELETE RESTRICT / ON UPDATE CASCADE` for all ten FKs. Hanan documented FK/COMMIT/ROLLBACK/isolation tests and agreed; the rest of the team also confirmed. Schema freeze applies unless final regression reveals a genuine defect.
 - Bayader's audit trigger requires `Claims.CreatedBy` to reference an existing user; the current `ActivityLogs.UserID NOT NULL` is compatible.
-- `Users.PasswordHash VARCHAR(255) NULL` is added as an optional future authentication field. Email/password login, tokens, roles and access control are **not implemented**; coordinate with Aseel and Deem if that scope is approved.
-- Have Aseel upload her FastAPI/API documentation branch and coordinate endpoint field names; do not claim verified API↔MySQL integration until code is committed and retested.
-- Have Deem replace/mock-data frontend calls with the agreed backend API and document successful end-to-end flows.
+- `Users.PasswordHash VARCHAR(255) NULL` is approved for future authentication support. Real login and tokens are **not implemented**; the team selected option A (demo-only client-provided user IDs) and must not describe it as secure authentication or deploy it publicly.
+- Aseel has uploaded a newer read/write FastAPI implementation on `feature/backend-api` under `backend new/backend/`, with API.md and tests; the older `backend/` tree still exists. Aseel reports 29 regular backend tests passing and 15 write-flow tests passing on local MySQL. First consolidate to one official backend path, then rerun it against the clean agreed schema; preserve the local-only no-login option A limitation.
+- Diyam/Deem should replace mock-data frontend calls with the agreed snake_case read/write API (`{items,total,limit,offset}` for lists), demonstrate persistence after a reload, and document successful frontend ↔ API ↔ MySQL flows. No mock Create should be presented as persistent.
 - Collect test screenshots/logs, resolve differences, review PRs, then integrate **approved** code into `main`.
 
 ## Troubleshooting and safety
