@@ -2,7 +2,7 @@
 
 **Owner:** Jumanah Alotaibi  
 **Branch:** `feature/schema-integration`  
-**Status:** Schema, CHECK enforcement and migration locally validated; Aseel's read-only FastAPI endpoints connected to `BASMAH_TEST` and passed user-confirmed smoke tests on 2 Dec 2026. Final team review, write API/frontend end-to-end tests, and merge remain.
+**Status (10 Dec 2026):** Schema design frozen with team approval of all five CHECK domains, nullable `PasswordHash`, and all ten FK `ON DELETE RESTRICT / ON UPDATE CASCADE` policies. Schema and migration smoke tests were performed locally; Aseel reports separate backend read/write tests. Final reproducible clean-database integration, frontend end-to-end tests, evidence review and merge remain.
 
 ## Delivered schema
 
@@ -19,13 +19,13 @@ File: `sql/schema/01_create_tables.sql`
 | `Versions` | Previous claim text and change history |
 | `ActivityLogs` | User action audit entries |
 
-The schema defines **8 tables, 8 primary keys, and 10 foreign keys**. It now includes optional `Users.PasswordHash VARCHAR(255) NULL` and five domain `CHECK` constraints. The data dictionary was based on the previous four-column Users table and must be updated by the design owner to include PasswordHash.
+The schema defines **8 tables, 37 columns, 8 primary keys, 10 foreign keys, and five domain CHECK constraints**. It includes optional `Users.PasswordHash VARCHAR(255) NULL`. Diyam updated the data dictionary, editable ERDPlus models, SVG diagrams and design report to match this baseline in PR #4; technical design review is complete, with integrated testing and merge still pending.
 
-**Current foreign-key behavior:** `ON DELETE RESTRICT` and `ON UPDATE CASCADE` for all 10 relationships. This matches Hanan's proposal in `docs/deletion_policy.md` (branch `feature/integrity-transactions`), **not yet recorded as formally approved**.
+**Approved foreign-key behavior (10 Dec 2026):** `ON DELETE RESTRICT` and `ON UPDATE CASCADE` for all 10 relationships. Hanan confirmed these rules and her referential-integrity / transaction tests in PR #1; Diyam, Aseel, Bayader and Jumanah also agreed. This is team approval of the design policy, not proof that the final merged integration tests have passed.
 
 **ActivityLogs contract:** `LogID`, `UserID NOT NULL`, `Action`, `ActionDate`. Bayader's `sql/advanced/05_triggers.sql` inserts an audit entry when a `Claims` row is created, using `NEW.CreatedBy` as the logged user. No change to the ActivityLogs table is required for this trigger.
 
-## Domain values enforced in the updated schema (awaiting final team review)
+## Team-approved domain values enforced in the updated schema (10 Dec 2026)
 
 These are the literal values used in Aseel's **compatible** sample data (`ASEEL_NEW/SQL/OPERATIONS/02_seed_data.sql`, branch `feature/sql-operations`).
 
@@ -37,7 +37,7 @@ These are the literal values used in Aseel's **compatible** sample data (`ASEEL_
 | `Evidence.EvidenceType` | `Study`, `Expert Statement`, `Reference Data`, `Social Media Post` |
 | `Sources.SourceType` | `Article`, `Report`, `Website`, `Book`, `Dataset` |
 
-**Five CHECK constraints are now defined in `01_create_tables.sql` for these agreed-with-Aseel values.** These match Aseel's current seed and reported backend config, but still need final team review and testing against all intended application write values. CHECK membership can need revision for new features.
+**Five CHECK constraints are defined in `01_create_tables.sql` with the team-approved values above.** They match Aseel's compatible seed and current backend configuration. Aseel reported SQL replay and backend write tests against the updated schema; the final shared clean-database integration run is still outstanding. Changing the value lists requires a new reviewed change after schema freeze.
 
 ## Optional authentication column (no login implemented)
 
@@ -49,7 +49,7 @@ If real email/password login is added later:
 3. Update seed/demo accounts and API authentication/token/authorization together with backend/frontend.
 4. Verify actual authentication security separately before claiming login support.
 
-**Existing users in Aseel's seed have `PasswordHash = NULL`, so none can log in yet.** This is an intentionally non-breaking schema preparation, not authentication.
+**Existing users in Aseel's seed have `PasswordHash = NULL`, so none can log in yet.** The team selected option A for a *local demonstration*: clients send an acting user ID, which is not authentication. Do not deploy the unauthenticated write API publicly. Real login is deferred, not a blocker for this database deliverable.
 
 ## Compatibility and tests
 
@@ -57,10 +57,10 @@ If real email/password login is added later:
 - [x] Compatible seed, data-quality checks and query evidence documented by Aseel on her branch.
 - [x] View, trigger and index implementation and local tests documented by Bayader on her branch.
 - [x] Referential integrity and transaction tests documented by Hanan on her branch.
-- [ ] Final team review of five domain CHECK values and Hanan's FK deletion/update policy (Aseel confirmed compatibility).
-- [x] Nullable PasswordHash defined in new schema, and run-once migration tested on `BASMAH_TEST` (including enforcement and unchanged seed counts); [ ] decide whether to implement real login.
+- [x] Team approval of all five CHECK value sets and all ten FK deletion/update policies confirmed by Jumanah, Diyam, Aseel, Hanan and Bayader on 10 Dec 2026.
+- [x] Nullable PasswordHash defined in new schema, and run-once migration tested on `BASMAH_TEST` (including enforcement and unchanged seed counts); option A agreed for local prototype, real authentication deferred.
 - [ ] One reproducible clean-database integration run with **all** approved files.
-- [x] Read-only Backend API ↔ `BASMAH_TEST` basic smoke tests (user-confirmed, 2 Dec 2026); [ ] remaining API tests, write endpoints and frontend ↔ API end-to-end checks.
+- [x] Read Backend API ↔ `BASMAH_TEST` smoke tests confirmed by Jumanah (2 Dec 2026); Aseel reports 29 passing regular backend tests and 15 passing write-flow tests on her local MySQL setup. [ ] Independently repeat on the clean integrated baseline; finish frontend ↔ API ↔ MySQL read/write end-to-end checks.
 - [ ] Final PR review and integration into `main`.
 
 Other members' local tests are **not** equivalent to a completed integrated run on Jumanah's branch.
@@ -93,7 +93,7 @@ Other members' local tests are **not** equivalent to a completed integrated run 
 
 **Post-migration data integrity check (user-confirmed, 28 Nov 2026):** After adding the nullable `PasswordHash` column and all five `CHECK` constraints, Jumanah checked the existing `BASMAH_TEST` data: Users=6, Projects=3, Sources=8, Claims=12, Evidence=16, Reviews=12, Versions=5, ActivityLogs=0, UsersWithoutPasswordHash=6. These match the pre-migration seed totals, and the six existing demo users appropriately have `NULL` hashes (no login enabled). PASS (reported). This was a local manual test, not CI.
 
-**Still needed before marking integration complete:** full run of all 19 Aseel query statements against final approved/merged files; final authentication implementation decision; documented test evidence (screenshots/logs); remaining FastAPI↔MySQL checks, write API and frontend↔API end-to-end tests; reviewed PR integration into `main`. The view/trigger/index tests used equivalent SQL on `BASMAH_TEST`, not a replay of an already-merged team repository.
+**Still needed before marking integration complete (10 Dec 2026):** verify all 19 Aseel queries against the team's single approved SQL path in a new disposable test database; confirm Aseel has removed duplicate/legacy SQL and backend trees; repeat full view/trigger/index/FK/transaction and backend read/write checks, retain logs/screenshots, and verify the frontend's real API integration. Aseel reported 29 regular backend tests passing and a separate 15-test write flow; these have not been independently rerun by Jumanah as a complete merged setup. Complete PR review and resolve any integration conflicts before merging into `main`. Authentication option A is a documented local-demo limitation, not an outstanding schema change.
 
 
 ## FastAPI ↔ MySQL read integration smoke test (2 Dec 2026)
@@ -120,6 +120,6 @@ Follow the root `RUN_ORDER.md`, which lists source branches, compatible paths, e
 
 **Important:** `CREATE TABLE IF NOT EXISTS` does not upgrade an existing table. Never drop a shared or populated database to test changes. Use the run-once `sql/schema/02_migrate_existing_schema.sql` on a **disposable copy** first (for `BASMAH_TEST`, edit its `USE BASMAH;` to `USE BASMAH_TEST;`). Do not run it on a newly created updated schema. MySQL `ALTER TABLE` implicitly commits and cannot be undone with ordinary `ROLLBACK`.
 
-**Do not substitute** the older `sql/operations/02_seed_data.sql` in Aseel's branch; it targets `basmah_db` with different column names. Use the compatible `ASEEL_NEW/SQL/OPERATIONS/` files until the team consolidates the paths.
+**Do not substitute** the older `sql/operations/02_seed_data.sql` in Aseel's branch; it targets `basmah_db` with different column names. The compatible source as reviewed on 10 Dec 2026 is `ASEEL_NEW/SQL/OPERATIONS/`; Aseel is consolidating it into a single official SQL path. Update `RUN_ORDER.md` only after verifying her cleaned branch. The new write API currently lives in `backend new/backend/` on `feature/backend-api` alongside an older read-only `backend/` copy; Aseel is consolidating that path too.
 
 **PR rule:** Keep changes on `feature/schema-integration` and merge into `main` only after review and passing integration tests.
