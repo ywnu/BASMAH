@@ -2,7 +2,7 @@
 
 BASMAH (بصمة) is a university database project for organizing research projects, claims, sources, supporting evidence, review decisions, version history, and audit activity. The **final course-project code is integrated on `main`**: MySQL database scripts, FastAPI backend, and V14 frontend with an optional local MySQL mode.
 
-**Repository status (11 December 2026):** All seven pull requests (#1–#7) were successfully merged into `main`. The teammates' separate local tests are documented, but **a fresh end-to-end run of the merged `main` version against a test database is still pending**. Do not confuse a successful Git merge with a verified final runtime test.
+**Repository status (11 December 2026):** All seven pull requests (#1–#7) were successfully merged into `main`. **Final merged-main integration verification PASSED** using fresh isolated MySQL 8 in [GitHub Actions run #48733775492](https://github.com/ywnu/BASMAH/actions/runs/48733775492). All seven SQL scripts, backend/frontend tests, actual API writes, Versions, ActivityLogs and five V14 browser screenshots passed. See the [final verification report](docs/FINAL_MAIN_VERIFICATION_2026-12-11.md). This validates `main` in CI, not a teammate's local computer or the hosted production website.
 
 ## Project components
 
@@ -93,7 +93,7 @@ Documented **separate local tests**, before the final main-branch merge, include
 - Verify a claim-insert audit row in `ActivityLogs` when Bayader's trigger is installed.
 - One local run of the updated frontend did not reproduce the earlier intermittent `503`.
 
-**Still required before marking final integrated acceptance:** Run the **merged `main` checkout** against a disposable, fully configured MySQL database containing all scripts; confirm data persistence, the view, trigger, index, allowed values, review permissions and error handling, then capture screenshots for the presentation. No GitHub Actions workflow result was available for the final merged commit at the time of this update.
+**Final merged-main verification: PASSED on 11 December 2026.** GitHub Actions [run #48733775492](https://github.com/ywnu/BASMAH/actions/runs/48733775492) checked out `main` and ran all seven SQL scripts on clean MySQL 8, passing **29 backend tests (1 intentionally skipped)** and **9 frontend tests**, plus live database/API checks and a real Chromium browser verification. Review permissions (201/403), error statuses (404/422), Versions.PreviousText, automatic ActivityLogs and persistence were confirmed. Download the five browser screenshots and logs from the run's `basmah-merged-main-verification` artifact. Full results: [final verification report](docs/FINAL_MAIN_VERIFICATION_2026-12-11.md). This is not a production deployment test.
 
 ## Team responsibilities
 
