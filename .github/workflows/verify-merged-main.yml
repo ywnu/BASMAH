@@ -1,0 +1,224 @@
+name: BASMAH merged-main integration verification
+
+on:
+  push:
+    branches:
+      - verification/merged-main-20261211
+
+permissions:
+  contents: read
+
+jobs:
+  verify-merged-main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: basmah_ci_ephemeral_2026
+          MYSQL_DATABASE: BASMAH
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pbasmah_ci_ephemeral_2026"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=15
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      DB_USER: root
+      DB_PASSWORD: basmah_ci_ephemeral_2026
+      DB_NAME: BASMAH
+      DB_POOL_SIZE: "20"
+      MYSQL_PWD: basmah_ci_ephemeral_2026
+
+    steps:
+      - name: Checkout exact merged main project
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python and Node
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install MySQL CLI and project Python dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq default-mysql-client
+          python -m pip install -r backend/requirements.txt
+          python -m pip install pytest
+
+      - name: Run complete ordered SQL scripts in isolated MySQL 8 database
+        run: |
+          set -euo pipefail
+          mkdir -p outputs
+          MYSQL="mysql --protocol=tcp --host=127.0.0.1 --port=3306 --user=root --default-character-set=utf8mb4"
+          for file in \
+            sql/schema/01_create_tables.sql \
+            sql/operations/02_seed_data.sql \
+            sql/operations/02b_data_quality_checks.sql \
+            sql/operations/03_queries.sql \
+            sql/advanced/04_views.sql \
+            sql/advanced/05_triggers.sql \
+            sql/advanced/06_indexes.sql; do
+            echo "RUN $file" | tee -a outputs/sql-script-results.txt
+            $MYSQL < "$file" >> outputs/sql-script-results.txt
+            echo "PASS $file" | tee -a outputs/sql-script-results.txt
+          done
+
+      - name: Validate schema seed VIEW Trigger Index and domain constraints
+        run: |
+          python - <<'PY' | tee outputs/schema-verification.txt
+          import os, mysql.connector
+          c=mysql.connector.connect(host="127.0.0.1",user="root",password=os.environ["DB_PASSWORD"],database="BASMAH")
+          cur=c.cursor()
+          def one(sql):
+              cur.execute(sql)
+              return cur.fetchone()[0]
+          tables=one("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='BASMAH' AND TABLE_TYPE='BASE TABLE'")
+          fks=one("SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA='BASMAH' AND REFERENCED_TABLE_NAME IS NOT NULL")
+          checks=one("SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA='BASMAH' AND CONSTRAINT_TYPE='CHECK'")
+          assert (tables,fks,checks)==(8,10,5),(tables,fks,checks)
+          expected={"Users":6,"Projects":3,"Sources":8,"Claims":12,"Evidence":16,"Reviews":12,"Versions":5,"ActivityLogs":0}
+          for name, exp in expected.items():
+              actual=one("SELECT COUNT(*) FROM "+name)
+              print(name, actual)
+              assert actual==exp,(name,actual,exp)
+          assert one("SELECT COUNT(*) FROM vw_ClaimEvidenceSources")==16
+          assert one("SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA='BASMAH' AND TRIGGER_NAME='trg_claim_after_insert'")==1
+          assert one("SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='BASMAH' AND TABLE_NAME='Claims' AND INDEX_NAME='idx_claims_status'")>=1
+          print("PASS: 8 tables; 10 foreign keys; 5 CHECK constraints; seeded counts; view=16; trigger; index")
+          c.close()
+          PY
+
+      - name: Run existing safe backend and frontend test suites
+        run: |
+          set -euo pipefail
+          (cd backend && python -m pytest -q) | tee outputs/backend-tests.txt
+          (cd frontend && npm test) | tee outputs/frontend-tests.txt
+
+      - name: Start merged-main API and frontend
+        run: |
+          set -euo pipefail
+          (cd backend && nohup python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > ../outputs/api-server.log 2>&1 < /dev/null &)
+          (cd frontend && nohup npm run dev > ../outputs/frontend-server.log 2>&1 < /dev/null &)
+          python - <<'PY'
+          import time,urllib.request
+          for port,path in [(8000,"/health/db"),(4173,"/index.html?mode=mysql")]:
+              for attempt in range(40):
+                  try:
+                      with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}",timeout=3) as response:
+                          assert response.status==200
+                      print(f"READY http://127.0.0.1:{port}{path}")
+                      break
+                  except Exception:
+                      if attempt==39: raise
+                      time.sleep(1)
+          PY
+
+      - name: Verify live API writes and persistence in MySQL 8
+        run: |
+          python - <<'PY' | tee outputs/live-api-verification.txt
+          import os,json,urllib.request,urllib.error,mysql.connector
+          BASE="http://127.0.0.1:8000"
+          proof={}
+          def req(method,path,payload=None):
+              data=json.dumps(payload).encode() if payload is not None else None
+              q=urllib.request.Request(BASE+path,data=data,method=method,headers={"Content-Type":"application/json","Accept":"application/json"})
+              try:
+                  with urllib.request.urlopen(q,timeout=15) as r: return r.status,json.load(r)
+              except urllib.error.HTTPError as e: return e.code,json.loads(e.read().decode())
+          status,health=req("GET","/health/db")
+          assert status==200 and health["database"]=="connected"
+          proof["health"]=health
+          for resource in ["users","projects","sources","claims","evidence","reviews","versions","activity-logs"]:
+              status,response=req("GET","/"+resource+"?limit=100")
+              assert status==200 and "items" in response,(resource,status,response)
+              print("PASS read",resource,"total",response["total"])
+          s,project=req("POST","/projects",{"project_name":"BASMAH CI Integrated Main","description":"Isolated CI only","owner_id":2})
+          assert s==201,(s,project)
+          s,source=req("POST","/sources",{"title":"BASMAH CI reference","url":"https://example.org/ci-proof","source_type":"Website"})
+          assert s==201,(s,source)
+          s,claim=req("POST","/claims",{"project_id":project["project_id"],"created_by":3,"claim_text":"BASMAH CI original claim","status":"Pending"})
+          assert s==201,(s,claim)
+          cid=claim["claim_id"]
+          s,evidence=req("POST","/evidence",{"claim_id":cid,"source_id":source["source_id"],"evidence_text":"CI reference evidence","evidence_type":"Reference Data"})
+          assert s==201,(s,evidence)
+          s,review=req("POST","/reviews",{"claim_id":cid,"reviewer_id":5,"decision":"Approve"})
+          assert s==201,(s,review)
+          s,denied=req("POST","/reviews",{"claim_id":cid,"reviewer_id":3,"decision":"Approve"})
+          assert s==403,(s,denied)
+          s,changed=req("PUT","/claims/"+str(cid),{"changed_by":3,"claim_text":"BASMAH CI updated claim","status":"Verified"})
+          assert s==200,(s,changed)
+          s,detail=req("GET","/claims/"+str(cid))
+          assert s==200 and detail["claim_text"]=="BASMAH CI updated claim"
+          assert any(v["previous_text"]=="BASMAH CI original claim" for v in detail["versions"])
+          assert any(e["source_id"]==source["source_id"] for e in detail["evidence"])
+          assert any(r["reviewer_id"]==5 for r in detail["reviews"])
+          s,logs=req("GET","/activity-logs?search=Created%20claim%20ID%3A%20"+str(cid))
+          assert s==200 and logs["total"]==1,(s,logs)
+          s,error=req("GET","/claims/999999")
+          assert s==404,(s,error)
+          s,error=req("POST","/reviews",{"claim_id":cid,"reviewer_id":5,"decision":"INVALID"})
+          assert s==422,(s,error)
+          con=mysql.connector.connect(host="127.0.0.1",user="root",password=os.environ["DB_PASSWORD"],database="BASMAH")
+          cur=con.cursor()
+          for tbl,col,val in [
+              ("Projects","ProjectID",project["project_id"]),
+              ("Sources","SourceID",source["source_id"]),
+              ("Claims","ClaimID",cid),
+              ("Evidence","EvidenceID",evidence["evidence_id"]),
+              ("Reviews","ReviewID",review["review_id"])]:
+              cur.execute(f"SELECT COUNT(*) FROM {tbl} WHERE {col}=%s",(val,))
+              assert cur.fetchone()[0]==1,(tbl,val)
+          cur.execute("SELECT COUNT(*) FROM Versions WHERE ClaimID=%s AND PreviousText=%s",(cid,"BASMAH CI original claim"))
+          assert cur.fetchone()[0]==1
+          cur.execute("SELECT COUNT(*) FROM ActivityLogs WHERE Action=%s",("Created claim ID: "+str(cid),))
+          assert cur.fetchone()[0]==1
+          cur.execute("SELECT COUNT(*) FROM vw_ClaimEvidenceSources WHERE ClaimID=%s",(cid,))
+          assert cur.fetchone()[0]==1
+          con.close()
+          proof.update({"project_id":project["project_id"],"claim_id":cid,"source_id":source["source_id"],"evidence_id":evidence["evidence_id"],"review_id":review["review_id"],"review_researcher_status":403,"invalid_status":422,"missing_claim_status":404,"versions_previous_text":"BASMAH CI original claim","audit_log":"Created claim ID: "+str(cid)})
+          with open("outputs/verified-main-integration.json","w",encoding="utf8") as file: json.dump(proof,file,indent=2)
+          print("PASS live merged-main FastAPI to MySQL persistence, Reviews, Versions, ActivityLogs, 403/404/422 and view")
+          PY
+
+      - name: Screenshot actual local V14 MySQL webpage
+        run: |
+          set -euo pipefail
+          CHROME=$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || true)
+          if [ -z "$CHROME" ]; then echo "No installed Chrome browser"; exit 1; fi
+          npm install --silent --prefix /tmp/basmah-browser playwright-core@1.56.1
+          CHROME_BIN="$CHROME" node - <<'JS' | tee outputs/browser-verification.txt
+          const {chromium}=require('/tmp/basmah-browser/node_modules/playwright-core');
+          (async()=>{
+            const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+            try {
+              const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
+              const response=await page.goto('http://127.0.0.1:4173/index.html?mode=mysql#workspace',{waitUntil:'domcontentloaded'});
+              if(response.status()!==200)throw new Error('Frontend HTTP '+response.status());
+              await page.getByText('BASMAH CI Integrated Main',{exact:false}).first().waitFor({state:'visible',timeout:30000});
+              await page.screenshot({path:'outputs/merged-main-projects.png',fullPage:true});
+              const review=page.locator('#sections').getByRole('button',{name:/المراجعات|Reviews/i});
+              await review.click();
+              await page.getByText('BASMAH CI updated claim',{exact:false}).first().waitFor({state:'visible',timeout:20000});
+              await page.screenshot({path:'outputs/merged-main-reviews.png',fullPage:true});
+              console.log('PASS: actual V14 browser loaded persisted MySQL project and review; screenshots saved');
+            } finally {await browser.close();}
+          })().catch(err=>{console.error(err);process.exit(1)});
+          JS
+
+      - name: Upload logs proofs and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: basmah-merged-main-verification
+          path: outputs/
+          if-no-files-found: warn
