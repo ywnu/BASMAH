@@ -210,7 +210,16 @@ jobs:
               await review.click();
               await page.getByText('BASMAH CI updated claim',{exact:false}).first().waitFor({state:'visible',timeout:20000});
               await page.screenshot({path:'outputs/merged-main-reviews.png',fullPage:true});
-              console.log('PASS: actual V14 browser loaded persisted MySQL project and review; screenshots saved');
+              await page.locator('#sections').getByRole('button',{name:/الإصدارات|Versions/i}).click();
+              await page.getByText('BASMAH CI original claim',{exact:false}).first().waitFor({state:'visible',timeout:20000});
+              await page.screenshot({path:'outputs/merged-main-versions.png',fullPage:true});
+              await page.locator('#sections').getByRole('button',{name:/سجل الأنشطة|Activity logs/i}).click();
+              await page.getByText('Created claim ID:',{exact:false}).first().waitFor({state:'visible',timeout:20000});
+              await page.screenshot({path:'outputs/merged-main-activitylogs.png',fullPage:true});
+              await page.locator('#sections').getByRole('button',{name:/الأدلة|Evidence/i}).click();
+              await page.getByText('CI reference evidence',{exact:false}).first().waitFor({state:'visible',timeout:20000});
+              await page.screenshot({path:'outputs/merged-main-evidence.png',fullPage:true});
+              console.log('PASS: actual V14 browser loaded MySQL project, review, Versions, ActivityLogs and Evidence; screenshots saved');
             } finally {await browser.close();}
           })().catch(err=>{console.error(err);process.exit(1)});
           JS
