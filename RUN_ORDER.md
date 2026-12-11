@@ -2,7 +2,7 @@
 
 **Owner:** Jumanah Alotaibi  
 **Location:** `main` (merged from PR #3)  
-**Status (11 Dec 2026, post-merge):** All seven PRs (#1–#7) have been merged successfully into `main`, and the root README has been updated. The approved schema contains 8 tables, 37 columns, 10 foreign keys and 5 CHECK constraints. Team members documented separate local tests of frontend writes, Versions, Reviews, and a working audit Trigger (in Jumanah's database). **A fresh end-to-end run of the combined `main` code against one fully configured test database remains pending.**
+**Status (11 Dec 2026, final verified):** All seven PRs (#1–#7) were merged into `main`. A fresh merged-main end-to-end replay against isolated **MySQL 8** passed in [GitHub Actions run #48733775492](https://github.com/ywnu/BASMAH/actions/runs/48733775492), including all seven SQL scripts, 29 backend tests (one intentional skip), 9 frontend tests, live API persistence, Reviews, Versions, ActivityLogs and actual V14 screenshots. See [final integration verification](docs/FINAL_MAIN_VERIFICATION_2026-12-11.md). The user's original local databases were untouched.
 
 ## Before running
 
@@ -28,7 +28,7 @@
 
 **Why Aseel's queries precede the trigger:** Q19 inserts a throwaway claim. If run after the trigger is installed, its audit record persists even when the claim is later deleted. Running Q19 before installing Bayader's trigger makes initial audit-log counts predictable. Subsequent new claims should generate audit entries.
 
-**Official SQL paths verified on 10 Dec 2026:** Aseel cleaned `feature/sql-operations` and the reviewed seed, quality checks, and 19 queries are now under `sql/operations/`. The previous `ASEEL_NEW/SQL/OPERATIONS/` reference is superseded. Verify that PR #5 retains these exact files before integrating; do not use an old local checkout.
+**Official SQL paths:** Aseel's reviewed seed, five quality checks and 19 query demonstrations are under `main/sql/operations/`. The old `ASEEL_NEW/SQL/OPERATIONS/` path is superseded. All three files passed the final main integration replay on 11 Dec 2026.
 
 ## Migration for a database already created with the older schema
 
@@ -112,18 +112,18 @@ A passed trigger smoke test confirms the specific audit insert and rollback beha
 - `Users.PasswordHash VARCHAR(255) NULL` is approved for future authentication support. Real login and tokens are **not implemented**; the team selected option A (demo-only client-provided user IDs) and must not describe it as secure authentication or deploy it publicly.
 - **Official backend path:** `main/backend/` (v0.4, with `backend/API.md`, tests and read/write endpoints). PR #6 was merged on 11 Dec 2026. Aseel reported 29 normal backend tests and 15 write-flow tests passing locally; these were not rerun on the unified `main` system. Keep the API loopback-only (demo actor selection is not secure login).
 - Diyam added a **local V14 MySQL mode** on `feature/web-interface` (`frontend/site/web/mysql-client.js`, `mysql-app.js`), with 12 mocked API checks reported; the hosted site remains independent. Diyam/Aseel subsequently reported that a real V14 create flow persisted **Project `Baserah`, ProjectID 4** to MySQL and captured screenshots (teammate-reported; Jumanah has not yet replayed it). Run `http://127.0.0.1:4173/index.html?mode=mysql` against an isolated local backend/test database; additionally verify real `Claims`, `Evidence`, `Reviews`, `Versions` and `ActivityLogs`, fresh-page persistence, invalid-input errors 403/404/422, and capture evidence. Do not present 12 mocked tests as proof of those remaining flows.
-- **VERIFIED BY JUMANAH — 10 Dec 2026 (local `BASMAH_TEST`):** Created Claim `9302` through the V14 UI; it remained visible after a browser refresh, and `ActivityLogs` showed `Created claim ID: 9302`. Created an Evidence record through the UI; it also remained visible after refresh. These are local integration checks, not production data. **Review creation and Versions/PreviousText are still pending UI verification**, so full integration is not yet complete.
-- **Merged 11 Dec 2026:** PRs #1–#7 are in `main`. Collect final merged-environment test screenshots, resolve any runtime issues and record the verified results before presentation acceptance.
+- **VERIFIED BY JUMANAH — 10 Dec 2026 (local `BASMAH_TEST`):** Created Claim `9302` through V14, retained after refresh, with corresponding `ActivityLogs`; Evidence also persisted. This was a separate local test. Aseel subsequently verified Reviews and Versions in her environment, and the final merged-main CI test verified all of these against the same isolated MySQL 8 database.
+- **Merged and verified 11 Dec 2026:** PRs #1–#7 are in `main`; final isolated MySQL 8 integration passed. Five real V14 browser screenshots and SQL/backend/frontend logs are attached to the successful CI run for presentation use.
 
 ## 11 Dec 2026 — additional integration evidence
 
 - **Aseel's PR #6 (teammate evidence, independently inspected in GitHub):** `INTEGRATION_TESTS (1).md` reports actual local V14 → FastAPI → MySQL writes of Project, Claim, Source, Evidence and a Claim edit that stored its previous text in `Versions`. It also records `POST /reviews` returning **201** for a Reviewer and **403** for a Researcher. These rows were checked against her local database and screenshots are committed in PR #6. This does not mean a final combined replay on `main` has passed.
 - **Website Review update:** the same PR #6 document includes **Test 4b** on 11 Dec 2026 using Diyam's updated frontend: a review was added from the website itself and confirmed in Workbench (`ReviewID 13`, `ClaimID 10`, `ReviewerID 5`, `Approve`). The earlier statement in that document saying the website lacks an Add Review button applies to the previous version; the updated version supports it.
 - **Intermittent 503 mitigation:** `feature/backend-api/backend/app/config.py` now defaults `DB_POOL_SIZE` to **20** and `backend/.env.example` documents 20. A local `.env` setting overrides the default; existing local testers should use `DB_POOL_SIZE=20` if following Aseel's latest setup. Diyam's current frontend additionally batches list requests, with up to **3 concurrent requests**. These are mitigations; avoid claiming a complete production load test.
-- **Audit integration:** Aseel's standalone `ActivityLogs` was empty because her test DB did not install Bayader's trigger. Jumanah separately verified a UI-created claim generated a corresponding `ActivityLogs` entry in a local environment with the trigger installed. Final merged reproduction remains required.
+- **Audit integration:** Aseel's earlier standalone database had no trigger, while Jumanah's did. The final merged-main CI run installed Bayader's trigger from `sql/advanced/05_triggers.sql` and verified `Created claim ID: 9002` in both API and direct MySQL.
 - **PR/README resolution (11 Dec 2026):** Jumanah restored the root README on the SQL branch in commit `3dfe7ff` before merging PR #5; all seven PRs were then merged into `main`. The root README was updated after merging in commit `526f801`. Do not commit local secrets or `.env`.
 
-- **Frontend PR #7 (merged 11 Dec 2026):** V14 local MySQL integration is now under `main/frontend/`. Its review-write evidence is documented by Aseel in PR #6. The hosted frontend behavior must remain separate; the demo actor selector is not secure authentication. Final integrated-on-main runtime verification remains pending.
+- **Frontend PR #7 (merged and verified 11 Dec 2026):** V14 local MySQL integration is under `main/frontend/`. The final CI browser verified persisted project, Review, Evidence, Versions and ActivityLogs views. The hosted frontend behavior remains separate; demo actor selection is not secure authentication.
 
 ## Troubleshooting and safety
 
