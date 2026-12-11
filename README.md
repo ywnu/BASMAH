@@ -1,101 +1,108 @@
 # BASMAH — Evidence & Source Tracking System
 
-BASMAH is a MySQL database course project for organizing projects, claims, sources, evidence, reviews and version history. The team is building the database deliverable first; AI and a web interface are future possibilities, not part of the current committed scope.
+BASMAH (بصمة) is a university database project for organizing research projects, claims, sources, supporting evidence, review decisions, version history, and audit activity. The **final course-project code is integrated on `main`**: MySQL database scripts, FastAPI backend, and V14 frontend with an optional local MySQL mode.
 
-## Team ownership
+**Repository status (11 December 2026):** All seven pull requests (#1–#7) were successfully merged into `main`. The teammates' separate local tests are documented, but **a fresh end-to-end run of the merged `main` version against a test database is still pending**. Do not confuse a successful Git merge with a verified final runtime test.
 
-| Member | Responsibility | Branch |
-|---|---|---|
-| Diyam | Database Design | `feature/database-design` |
-| Jumanah | Database Structure & Integration | `feature/schema-integration` |
-| Aseel | SQL Operations & Sample Data | `feature/sql-operations` |
-| Hanan | Integrity & Transactions | `feature/integrity-transactions` |
-| Bayader | Views, Triggers & Indexing | `feature/views-triggers-indexes` |
+## Project components
 
-## Work plan (Weeks 12–14)
+| Component | Location | Details |
+| --- | --- | --- |
+| Database schema | [`sql/schema/`](sql/schema/) | 8 tables, 37 columns, 8 primary keys, 10 foreign keys and 5 CHECK constraints |
+| Seed data and SQL queries | [`sql/operations/`](sql/operations/) | Sample data, five data-quality checks, 19 query demonstrations |
+| Views, trigger and index | [`sql/advanced/`](sql/advanced/) | Claim/evidence/source view, claim-insert audit trigger, status index |
+| Integrity & transactions | [`docs/deletion_policy.md`](docs/deletion_policy.md) | Approved referential policy, COMMIT/ROLLBACK and isolation test documentation |
+| Database design | [`docs/database-design/`](docs/database-design/) | Current ER diagrams, relational model, data dictionary, normalization and report |
+| FastAPI backend | [`backend/`](backend/) | Read/write endpoints and tests, local MySQL connection |
+| V14 website | [`frontend/`](frontend/) | Arabic/English UI; local MySQL mode is opt-in |
+| Integration run order | [`RUN_ORDER.md`](RUN_ORDER.md) | SQL execution sequence, verification commands, and precautions |
+| Integration evidence | [`INTEGRATION_TESTS (1).md`](INTEGRATION_TESTS%20(1).md) | Teammate-run integration results and screenshots in [`evidence/`](evidence/) |
 
-| Week | Goal | Required checkpoint |
-|---|---|---|
-| 12 | Agree on EER, entities/columns, schema, and sample-data plan | Approved design and initial CREATE TABLE scripts |
-| 13 | Implement SQL operations, integrity/transactions, views/triggers/indexes | Executable scripts and evidence for every lab topic |
-| 14 | Integrate, test, document, and prepare the presentation | Reproducible final database, screenshots, report, slides |
+The schema uses **`ON DELETE RESTRICT` and `ON UPDATE CASCADE`** for its ten foreign keys. The approved CHECK domains are documented in [`sql/schema/README.md`](sql/schema/README.md). `Users.PasswordHash` is optional (`NULL` allowed); no real login or session authentication is implemented.
 
-## Individual deliverables
+## Run locally
 
-### Diyam — Database Design
-1. Define the BASMAH entities and attributes: Users, Projects, Sources, Claims, Evidence, Reviews, Versions; propose ActivityLogs if needed.
-2. Draw the EER diagram with primary keys, foreign keys, relationship cardinalities and optional/mandatory participation.
-3. Explain the relationships and normalize the design; coordinate final column names and data types with Jumanah.
-4. Export the EER diagram and data dictionary for the report.
+**Requirements:** MySQL 8.0, Python with the dependencies listed in `backend/requirements.txt`, Node.js 24 with npm, and a separate test database/environment.
 
-**Deliverables:** EER diagram, entity/relationship description, data dictionary, and design section for the report.
+### 1. Prepare MySQL — fresh test environment only
 
-**Working branch:** `feature/database-design`
+Use MySQL Workbench or the MySQL command-line client to run these files **in order**:
 
-### Jumanah — Database Structure & Integration
-1. Review Diyam's approved EER diagram and map it to a relational schema.
-2. Implement MySQL CREATE TABLE scripts with PK, FK, data types, NOT NULL and other agreed constraints.
-3. Define a safe creation order and deletion behavior; do not cascade-delete verification history without approval.
-4. Integrate other members' scripts, resolve dependencies, and produce a reproducible database setup script.
-5. Run end-to-end setup and coordinate final integration and tests.
+1. `sql/schema/01_create_tables.sql` — creates database `BASMAH` and its eight tables.
+2. `sql/operations/02_seed_data.sql` — inserts fixed-ID sample data **once**.
+3. `sql/operations/02b_data_quality_checks.sql` — should return zero issue rows for each check.
+4. `sql/operations/03_queries.sql` — demonstration queries, including a rolled-back test and a disposable claim insertion/deletion.
+5. `sql/advanced/04_views.sql`
+6. `sql/advanced/05_triggers.sql`
+7. `sql/advanced/06_indexes.sql`
 
-**Deliverables:** Relational schema, MySQL DDL scripts, integrated setup/run order, integration test evidence.
+**Important:** The SQL scripts explicitly use `BASMAH`. Do **not** run them against an existing database that contains important data. Never drop the team's working database to restart a test. Seeds should not be rerun on a populated database. The optional `sql/schema/02_migrate_existing_schema.sql` applies only to an older schema and must not be run on a freshly created one. See [`RUN_ORDER.md`](RUN_ORDER.md) before execution.
 
-**Working branch:** `feature/schema-integration`
+The trigger is installed **after** the SQL operation demonstrations because one demonstration creates and removes a disposable claim. The trigger records newly created claims in `ActivityLogs` once installed.
 
-### Aseel — SQL Operations & Sample Data
-1. Create representative INSERT data for all approved tables, respecting foreign-key order.
-2. Write SELECT queries with filtering, sorting, JOINs, GROUP BY and aggregates as appropriate.
-3. Provide tested UPDATE and DELETE examples with safe conditions and document expected results.
-4. Capture query outputs/screenshots and describe what each query demonstrates.
-5. Coordinate test data IDs and column names with Jumanah.
+### 2. Start the local backend
 
-**Deliverables:** Seed-data SQL, operations/queries SQL, results and screenshots.
+From `backend/`:
 
-**Working branch:** `feature/sql-operations`
+```sh
+python -m venv .venv
+# Activate the virtual environment using your operating system's command.
+python -m pip install -r requirements.txt
+```
 
-### Hanan — Integrity & Transactions
-1. Test primary/foreign-key, uniqueness, NOT NULL and other approved integrity constraints.
-2. Demonstrate an agreed ON DELETE CASCADE relationship only where deletion is safe; document restricted alternatives.
-3. Prepare MySQL START TRANSACTION, COMMIT and ROLLBACK demonstrations.
-4. Demonstrate sequential/concurrent transaction behavior using separate sessions where applicable.
-5. Record expected and actual results, including failed constraint tests.
+Copy `backend/.env.example` to `backend/.env` and configure `DB_USER`, `DB_PASSWORD`, `DB_NAME`, and `DB_POOL_SIZE=20`. Keep `.env` private and never commit credentials. For Jumanah's already prepared **`BASMAH_TEST`**, keep its existing name in `DB_NAME`; do not replace it or reset its data.
 
-**Deliverables:** Integrity tests, transaction scripts, cascade/restrict examples, test evidence.
+Start the API:
 
-**Working branch:** `feature/integrity-transactions`
+```sh
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
 
-### Bayader — Views, Triggers & Indexing
-1. Create useful MySQL views based on the approved schema (e.g., claims with sources/review status).
-2. Implement an AFTER INSERT audit trigger with a dedicated log table agreed with Jumanah.
-3. Create indexes on selected lookup/join columns and explain the rationale.
-4. Test views, trigger audit rows and SHOW INDEX output; include evidence.
-5. Avoid duplicate indexes already provided by primary/unique keys.
+Open [`http://127.0.0.1:8000/docs`](http://127.0.0.1:8000/docs) for API documentation. See [`backend/README.md`](backend/README.md) and [`backend/API.md`](backend/API.md).
 
-**Deliverables:** Views SQL, trigger/audit SQL, index SQL, screenshots and tests.
+### 3. Start the local V14 frontend
 
-**Working branch:** `feature/views-triggers-indexes`
+In another terminal, from `frontend/`:
 
-## Collaboration rules
+```sh
+npm run dev
+```
 
-1. Work only in your assigned feature branch; do not commit directly to `main`.
-2. Coordinate table names, columns, data types and keys before writing dependent SQL.
-3. Use MySQL syntax throughout; do not mix SQL Server syntax (such as `GO`, `IDENTITY`, or `TOP`).
-4. Submit a pull request into `main` when your scripts and documentation are ready. Jumanah coordinates integration; review changes before merging.
-5. Include instructions for running SQL scripts, test evidence, and screenshots of required outputs.
-6. Preserve important verification/audit history; do not apply cascading deletes to evidence, reviews or versions by default.
+Open `http://127.0.0.1:4173/index.html?mode=mysql#workspace` to use the MySQL-backed local demo. The standard/hosted V14 mode is separate from this local MySQL demo. See [`frontend/MYSQL_MODE.md`](frontend/MYSQL_MODE.md).
 
-## Proposed entities (subject to EER approval)
+The local MySQL mode supports read/list views, project/source/claim/evidence/review creation, and claim editing. Changing a claim's text saves the previous text in `Versions`; the installed database trigger records claim creation in `ActivityLogs`. Reviewer permissions are validated in the backend. Frontend reads are batched to at most three concurrent requests; the backend pool default is 20, and an existing local `.env` must also specify 20 if it overrides that default.
 
-`Users`, `Projects`, `Sources`, `Claims`, `Evidence`, `Reviews`, `Versions`; `ActivityLogs` may be added for audit triggers. Final columns and relationships must match the approved EER.
+**Security scope:** The demo's selected acting user is **not authenticated**. Do not expose the backend to the public internet or use real personal data.
 
-## Final run order (to be confirmed after implementation)
+## Tests and final acceptance
 
-1. Create schema/tables and constraints.
-2. Insert seed data in FK-safe order.
-3. Run queries and operation demonstrations.
-4. Create and test views, triggers and indexes.
-5. Run integrity, cascade and transaction demonstrations.
-6. Capture test results for the report.
+Run the non-destructive test suites with the required dependencies installed:
 
-**Status:** This README documents the implementation plan. SQL deliverables are not claimed complete until committed and tested.
+```sh
+# From backend/
+python -m pytest -q
+
+# From frontend/
+npm test
+```
+
+Documented **separate local tests**, before the final main-branch merge, include:
+- Website → FastAPI → MySQL: create project, claim, source, evidence, and an eligible review; verify persistence after refresh.
+- Edit a claim and confirm `Versions.PreviousText`.
+- Reject a non-Reviewer attempting to create a review (`403`).
+- Verify a claim-insert audit row in `ActivityLogs` when Bayader's trigger is installed.
+- One local run of the updated frontend did not reproduce the earlier intermittent `503`.
+
+**Still required before marking final integrated acceptance:** Run the **merged `main` checkout** against a disposable, fully configured MySQL database containing all scripts; confirm data persistence, the view, trigger, index, allowed values, review permissions and error handling, then capture screenshots for the presentation. No GitHub Actions workflow result was available for the final merged commit at the time of this update.
+
+## Team responsibilities
+
+| Team member | Area | Original PR |
+| --- | --- | --- |
+| Diyam / Deem | Database design and V14 frontend | [#4](https://github.com/ywnu/BASMAH/pull/4), [#7](https://github.com/ywnu/BASMAH/pull/7) |
+| Jumanah | Schema and final integration | [#3](https://github.com/ywnu/BASMAH/pull/3) |
+| Aseel | SQL operations, FastAPI backend and integration evidence | [#5](https://github.com/ywnu/BASMAH/pull/5), [#6](https://github.com/ywnu/BASMAH/pull/6) |
+| Hanan | Integrity and transactions | [#1](https://github.com/ywnu/BASMAH/pull/1) |
+| Bayader | Views, triggers and indexes | [#2](https://github.com/ywnu/BASMAH/pull/2) |
+
+The original development plan is preserved in the repository's Git history. The current README describes what was implemented and what still needs final verification.
